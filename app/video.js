@@ -3,6 +3,7 @@ import { buildModes } from './model.js';
 
 const CHECK = '<svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>';
+const TOGETHER_S = 1.0;
 const PLAY = 'M8 5v14l11-7z', PAUSE = 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z';
 
 export function mountVideo(model, state) {
@@ -192,6 +193,8 @@ export function mountVideo(model, state) {
     events.forEach((e, k) => {
       const last = rows.at(-1);
       if (e.team === 'them' && last?.them) last.ks.push(k);
+      else if (e.team !== 'them' && !e.player && last?.anon === e.type && e.t - events[last.ks.at(-1)].t <= TOGETHER_S) last.ks.push(k);
+      else if (e.team !== 'them' && !e.player) rows.push({ ks: [k], anon: e.type, them: false, turn: !last || last.them });
       else rows.push({ ks: [k], them: e.team === 'them', turn: !last || last.them !== (e.team === 'them') });
     });
     return rows;
@@ -239,6 +242,7 @@ export function mountVideo(model, state) {
         const t = '<span class="m">+' + num(e.t - p.t0, 1) + ' s</span>';
         if (r.them) return '<li data-k="' + r.ks.join(' ') + '" class="' + cls + '"><span class="n"><small>Rival</small>' + runs(r.ks.map((k) => p.events[k].type)) + '</span>' + t + '</li>';
         const w = who(e);
+        if (r.ks.length > 1) return '<li data-k="' + r.ks.join(' ') + '" class="' + cls + '" title="Saltan a la vez; el análisis no distingue quién toca el balón"><span class="n"><i class="dot" style="--c:' + w.color + '"></i>' + r.ks.length + ' ' + (ACTION[e.type]?.many ?? e.type) + '<small>a la vez</small></span>' + t + '</li>';
         return '<li data-k="' + r.ks[0] + '" class="' + cls + '" title="' + (e.by === 'balón' ? 'Contacto visto en la trayectoria del balón' : 'Pose sostenida ' + plural(e.frames ?? 0, 'fotograma', 'fotogramas')) + '"><span class="n"><i class="dot" style="--c:' + w.color + '"></i>' + actionName(e.type) + (w.label ? '<small>' + esc(w.label) + '</small>' : '') + '</span>' + t + '</li>';
       }).join('') + '</ol>'
       : '<p>El detector de acciones no encontró nada en este punto.</p>';
