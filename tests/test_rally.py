@@ -1,4 +1,4 @@
-from build_match import rally, serve_has_ball
+from build_match import rally, serve_has_ball, serving_team
 from pose_actions import double_blocks, facing_blocks
 
 
@@ -64,3 +64,12 @@ def test_without_a_seen_serve_the_point_starts_before_the_players_move_again():
     assert serve is None and t0 == 20.0 and len(kept) == 1
     t0, _, _ = rally(evs, 30.0, 14.0, not_before=21.0, still=22.0)
     assert t0 == 21.0
+
+
+def test_the_team_that_won_the_previous_point_serves():
+    prev = {"set": 1, "home": 3, "away": 2, "won": True}
+    assert serving_team(prev, {"set": 1, "home": 3, "away": 3}, None) == "us"
+    assert serving_team({**prev, "won": False}, {"set": 1, "home": 4, "away": 2}, None) == "them"
+    assert serving_team(prev, {"set": 2, "home": 0, "away": 1}, None) is None
+    assert serving_team(prev, {"set": 2, "home": 0, "away": 1}, {"team": "them"}) == "them"
+    assert serving_team(prev, {"set": 1, "home": 4, "away": 3}, None) is None

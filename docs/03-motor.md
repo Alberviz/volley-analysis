@@ -48,6 +48,8 @@ Análisis fino de un punto concreto (trayectoria 3D del balón, colocación, vel
 7. **Salto y alcance** de los remates y bloqueos de los jugadores seguidos: yemas contra el plano del jugador, menos su alcance de pie.
 8. **Punto**: ganado o no, jugadores seguidos que tocan (`players`), jugadores vistos en pista (`seen`), quién cierra el punto (`closer`: el autor del último remate o bloqueo de un punto ganado; el saque no cuenta, porque que no se detecte nada después no demuestra que fuera un ace) y nivel de highlight (3 cierra un jugador seguido, 2 remata o bloquea, 1 toca).
 
+    **Quién saca** (`serving`): el equipo que ganó el punto anterior del mismo set, si el tanteo es consecutivo; en el primer punto de cada set, el del saque detectado si lo hay. En los 11 puntos con saque visto coincide siempre con el equipo del sacador. También decide qué equipo recibe cuando no se ha visto el saque.
+
 ## Formato de `match.json`
 
 ```json
@@ -57,7 +59,7 @@ Análisis fino de un punto concreto (trayectoria 3D del balón, colocación, vel
   "our_side": {"1": 1, "2": -1},
   "points": [{
     "id": 1, "set": 1, "t_score": 846.5, "t0": 830.5, "t1": 847.5, "winner": "away", "home": 0, "away": 1, "inferred": false,
-    "start": "saque", "won": false, "players": ["ana"], "seen": ["ana"], "closer": null, "highlight": {"level": 2},
+    "start": "saque", "serving": "them", "won": false, "players": ["ana"], "seen": ["ana"], "closer": null, "highlight": {"level": 2},
     "events": [{"t": 837.8, "type": "spike", "frames": 4, "by": "pose", "player": "ana", "team": "us", "box": [1120, 337, 1228, 540], "X": 1.2, "Y": 3.6, "reach": 2.95, "jump": 0.7}]
   }]
 }
