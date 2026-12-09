@@ -39,3 +39,9 @@ def test_a_serve_needs_the_ball_above_the_server():
     at_feet = [[[140, 590, 160, 610]] if 10 <= i <= 13 else [] for i in range(30)]
     assert serve_has_ball(box, 0.8, frames, tossed)
     assert not serve_has_ball(box, 0.8, frames, at_feet)
+
+
+def test_a_point_never_starts_before_the_previous_one_ends():
+    evs = [ev(20.5, "serve", Y=7.8), ev(23.0, "spike", "them")]
+    t0, _, _ = rally(evs, 30.0, 14.0, not_before=21.0)
+    assert t0 == 21.0

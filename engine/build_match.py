@@ -29,10 +29,10 @@ def iou(a, b):
     return inter / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter + 1e-6)
 
 
-def rally(evs, t_score, fixed_t0):
+def rally(evs, t_score, fixed_t0, not_before=0.0):
     serves = [e for e in evs if e["type"] == "serve" and e["t"] <= t_score - MIN_RALLY]
     serve = serves[-1] if serves else None
-    t0 = round(serve["t"] - SERVE_LEAD, 2) if serve else fixed_t0
+    t0 = max(round(serve["t"] - SERVE_LEAD, 2), not_before) if serve else fixed_t0
     evs = [e for e in evs if e["t"] >= t0 and (e["type"] != "serve" or e is serve)]
     rally_started = False
     for e in evs:
@@ -260,7 +260,7 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
             evs.append(ev)
         evs.sort(key=lambda x: x["t"])
         double_blocks(evs)
-        t0, serve, evs = rally(evs, p["t_score"], p["t0"])
+        t0, serve, evs = rally(evs, p["t_score"], p["t0"], out_points[-1]["t1"] if out_points else 0.0)
         seen = sorted({pid for (f, _), pid in ids.items() if frames[f]["t"] >= t0})
         won = p["winner"] == meta["us"]
         ours = [e for e in evs if e["player"]]
