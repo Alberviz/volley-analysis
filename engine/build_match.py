@@ -56,10 +56,12 @@ def rally(evs, t_score, fixed_t0, not_before=0.0, still=None, serving=None):
     evs = [e for e in evs if e["t"] >= t0 and (e["type"] != "serve" or e is serve)]
     rally_started = False
     for e in evs:
+        server = serve["team"] if serve else serving
+        first = not rally_started and (server is None or e["team"] != server)
         if e["type"] == "dig":
-            server = serve["team"] if serve else serving
-            first = not rally_started and (server is None or e["team"] != server)
             e["type"] = "reception" if first else "defense"
+        elif e["type"] == "set" and e.get("by") == "balón" and first:
+            e["type"] = "reception"
         if e["type"] != "serve":
             rally_started = True
     return t0, serve, evs

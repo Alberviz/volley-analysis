@@ -7,6 +7,7 @@ MAX_GAP = 4
 REACH = 1.0
 DIG_REACH = 0.8
 PLATFORM = 0.5
+OVERHEAD = 0.3
 LEAVE = 1.0
 LEAVE_FRAMES = 10
 
@@ -58,6 +59,8 @@ def contact_kind(p, ball, d):
     together = np.hypot(*(kp[9, :2] - kp[10, :2])) < PLATFORM * b["torso"]
     if together and wy > sho + 0.2 * b["torso"] and ball[1] > sho and d < DIG_REACH:
         return "dig"
+    if together and wy < sho - OVERHEAD * b["torso"] and ball[1] < sho:
+        return "set"
     return None
 
 

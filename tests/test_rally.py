@@ -79,3 +79,13 @@ def test_teams_swap_court_every_set():
     assert court_sides({1: -1}, {1, 2, 3}) == {1: -1, 2: 1, 3: -1}
     assert court_sides({2: 1, 3: 1}, {1, 2, 3}) == {1: -1, 2: 1, 3: 1}
     assert court_sides({}, {1, 2}) == {1: 1, 2: -1}
+
+
+def test_an_overhead_first_touch_after_the_serve_is_a_reception():
+    evs = [
+        {"t": 10.0, "type": "serve", "team": "them"},
+        {"t": 11.5, "type": "set", "by": "balón", "team": "us"},
+        {"t": 13.0, "type": "set", "by": "balón", "team": "us"},
+    ]
+    _, _, kept = rally(evs, 20.0, 4.0)
+    assert [e["type"] for e in kept] == ["serve", "reception", "set"]
