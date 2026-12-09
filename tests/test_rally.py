@@ -1,4 +1,4 @@
-from build_match import rally
+from build_match import rally, serve_has_ball
 from pose_actions import double_blocks
 
 
@@ -30,3 +30,12 @@ def test_first_dig_of_the_receiving_team_is_the_reception():
 def test_a_spike_next_to_a_teammate_blocking_is_a_double_block():
     evs = [ev(5.0, "block", Y=0.3), ev(5.2, "spike", Y=-0.4), ev(5.3, "spike", Y=3.4), ev(5.2, "spike", "them", Y=-0.8)]
     assert [e["type"] for e in double_blocks(evs)] == ["block", "block", "spike", "spike"]
+
+
+def test_a_serve_needs_the_ball_above_the_server():
+    frames = [{"t": i / 15} for i in range(30)]
+    box = [100, 200, 200, 600]
+    tossed = [[[140, 120, 160, 140]] if 10 <= i <= 13 else [] for i in range(30)]
+    at_feet = [[[140, 590, 160, 610]] if 10 <= i <= 13 else [] for i in range(30)]
+    assert serve_has_ball(box, 0.8, frames, tossed)
+    assert not serve_has_ball(box, 0.8, frames, at_feet)

@@ -9,12 +9,12 @@ export const clock = (s) => {
 };
 export const press = (group, btn) => group.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
 export const ACTION = {
-  serve: { name: 'Saque', verb: 'saca', code: 'S' },
-  reception: { name: 'Recepción', verb: 'recibe', code: 'R' },
-  set: { name: 'Colocación', verb: 'coloca', code: 'E' },
-  spike: { name: 'Remate', verb: 'remata', code: 'A' },
-  block: { name: 'Bloqueo', verb: 'bloquea', code: 'B' },
-  defense: { name: 'Defensa', verb: 'defiende', code: 'D' },
+  serve: { name: 'Saque', many: 'saques', verb: 'saca', code: 'S' },
+  reception: { name: 'Recepción', many: 'recepciones', verb: 'recibe', code: 'R' },
+  set: { name: 'Colocación', many: 'colocaciones', verb: 'coloca', code: 'E' },
+  spike: { name: 'Remate', many: 'remates', verb: 'remata', code: 'A' },
+  block: { name: 'Bloqueo', many: 'bloqueos', verb: 'bloquea', code: 'B' },
+  defense: { name: 'Defensa', many: 'defensas', verb: 'defiende', code: 'D' },
 };
 export const actionName = (t) => ACTION[t]?.name ?? t;
 export const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);

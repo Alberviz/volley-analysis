@@ -104,7 +104,7 @@ export function mountData(model, state, go) {
     const cl = closes.length
       ? '<ol class="plist">' + closes.map(([pl, p]) => {
         const e = [...p.events].reverse().find((x) => x.player === pl.id && ['spike', 'block', 'serve'].includes(x.type));
-        return '<li data-go="' + p.id + '"><span class="bar" style="--c:' + pl.color + '"></span><span class="n">' + (e ? actionName(e.type) : 'Ataque') + ' de ' + esc(pl.nombre) + '</span><span class="m">Set ' + p.set + ' · ' + p.home + '–' + p.away + '</span></li>';
+        return '<li data-go="' + p.id + '"><i class="dot" style="--c:' + pl.color + '"></i><span class="n">' + (e ? actionName(e.type) : 'Ataque') + ' de ' + esc(pl.nombre) + '</span><span class="m">Set ' + p.set + ' · ' + p.home + '–' + p.away + '</span></li>';
       }).join('') + '</ol>'
       : '<p>Ningún punto ganado con un ataque final atribuido a ellos.</p>';
     const rel = '<p><b>Fiable:</b> el tanteo de cada punto (lectura del marcador del vídeo, revisada a mano por set).</p>' +

@@ -183,9 +183,27 @@ export function mountVideo(model, state) {
 
   function who(e) {
     if (e.player) return { label: model.byPlayer[e.player].nombre, color: model.byPlayer[e.player].color };
-    if (e.team === 'us') return { label: 'Vuestro equipo', color: 'var(--ink-3)' };
     if (e.team === 'them') return { label: 'Rival', color: 'var(--line-2)', them: true };
-    return { label: 'Sin situar', color: 'var(--line-2)' };
+    return { label: '', color: 'var(--ink-3)' };
+  }
+
+  function rallyRows(events) {
+    const rows = [];
+    events.forEach((e, k) => {
+      const last = rows.at(-1);
+      if (e.team === 'them' && last?.them) last.ks.push(k);
+      else rows.push({ ks: [k], them: e.team === 'them', turn: !last || last.them !== (e.team === 'them') });
+    });
+    return rows;
+  }
+
+  function runs(types) {
+    const out = [];
+    for (const t of types) {
+      if (out.at(-1)?.t === t) out.at(-1).n++;
+      else out.push({ t, n: 1 });
+    }
+    return listJoin(out.map(({ t, n }) => n > 1 ? n + ' ' + (ACTION[t]?.many ?? t) : actionName(t).toLowerCase()));
   }
 
   function story(p) {
@@ -215,10 +233,14 @@ export function mountVideo(model, state) {
     const openKey = state.acc ?? 'seq';
     const acc = (key, title, peek, body) => '<details name="acc" data-k="' + key + '"' + (openKey === key ? ' open' : '') + '><summary>' + title + '<span class="peek">' + peek + '</span>' + CHEV + '</summary><div class="body">' + body + '</div></details>';
     const seq = p.events.length
-      ? '<ol class="seq">' + p.events.map((e, k) => {
+      ? '<ol class="seq">' + rallyRows(p.events).map((r) => {
+        const e = p.events[r.ks[0]];
+        const cls = (r.them ? 'them' : '') + (r.turn ? ' turn' : '');
+        const t = '<span class="m">+' + num(e.t - p.t0, 1) + ' s</span>';
+        if (r.them) return '<li data-k="' + r.ks.join(' ') + '" class="' + cls + '"><span class="n"><small>Rival</small>' + runs(r.ks.map((k) => p.events[k].type)) + '</span>' + t + '</li>';
         const w = who(e);
-        return '<li data-k="' + k + '" class="' + (w.them ? 'them' : '') + '" title="' + (e.by === 'balón' ? 'Contacto visto en la trayectoria del balón' : 'Pose sostenida ' + plural(e.frames ?? 0, 'fotograma', 'fotogramas')) + '"><span class="bar" style="--c:' + w.color + '"></span><span class="n">' + actionName(e.type) + '<small>' + esc(w.label) + '</small></span><span class="m">+' + num(e.t - p.t0, 1) + ' s</span></li>';
-      }).join('') + '</ol><p class="note" style="margin-top:10px">El equipo sale del lado de la red; el jugador, del color de su ropa.</p>'
+        return '<li data-k="' + r.ks[0] + '" class="' + cls + '" title="' + (e.by === 'balón' ? 'Contacto visto en la trayectoria del balón' : 'Pose sostenida ' + plural(e.frames ?? 0, 'fotograma', 'fotogramas')) + '"><span class="n"><i class="dot" style="--c:' + w.color + '"></i>' + actionName(e.type) + (w.label ? '<small>' + esc(w.label) + '</small>' : '') + '</span>' + t + '</li>';
+      }).join('') + '</ol>'
       : '<p>El detector de acciones no encontró nada en este punto.</p>';
     const jr = measured.length
       ? '<dl class="kv">' + measured.map((e) => '<dt>' + actionName(e.type) + ' · ' + esc(model.byPlayer[e.player].nombre) + '</dt><span></span><dd>' + num(e.reach, 2) + '<small>m</small></dd><dd>' + (e.jump != null ? Math.round(e.jump * 100) + '<small>cm</small>' : '—') + '</dd>').join('') + '</dl><p class="note" style="margin-top:10px">Alcance: yemas de los dedos en el punto más alto. Salto: alcance menos el alcance de pie.</p>'
@@ -238,7 +260,7 @@ export function mountVideo(model, state) {
       '</div>';
     aside.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', () => { if (d.open) state.acc = d.dataset.k; }));
     aside.querySelectorAll('.seq li').forEach((li) => li.addEventListener('click', () => {
-      const e = p.events[+li.dataset.k];
+      const e = p.events[+li.dataset.k.split(' ')[0]];
       extra = mode.segs && segOf(p.i) < 0 ? { a: p.t0, b: p.t1 } : extra;
       seek(Math.max(p.t0, e.t - 1.5));
       vid.play();
@@ -261,7 +283,7 @@ export function mountVideo(model, state) {
       prog.style.transform = 'scaleX(' + Math.min(1, Math.max(0, (t - p.t0) / (p.t1 - p.t0))) + ')';
       let k = -1;
       p.events.forEach((e, j) => { if (e.t <= t + 0.1) k = j; });
-      $('panel').querySelectorAll('.seq li').forEach((li, j) => li.toggleAttribute('aria-current', j === k && t <= p.t1));
+      $('panel').querySelectorAll('.seq li').forEach((li) => li.toggleAttribute('aria-current', li.dataset.k.split(' ').includes(String(k)) && t <= p.t1));
     }
     if (duration) head.style.transform = 'translateX(' + (t / duration * bars.clientWidth) + 'px)';
     if (mode.segs && mode.segs.length) {

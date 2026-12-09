@@ -2,7 +2,7 @@
 .dcol{min-height:0;display:flex;flex-direction:column;gap:18px}
 .h2h{flex:1;display:flex;flex-direction:column;min-height:0}
 .h2h .vrow{flex:1 1 auto}
-.card{background:var(--panel);border-radius:14px;padding:18px 22px}
+.card{background:var(--panel);border-radius:14px;padding:clamp(14px,2.2vh,18px) 22px}
 .card h3{font:600 13px var(--cond);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
 .cardhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .hint{font-size:12px;color:var(--ink-3)}
@@ -21,7 +21,7 @@
 .pname:active{transform:scale(.98)}
 .pmeta{color:var(--ink-2);margin-top:6px;font-weight:500}
 .pseen{color:var(--ink-3);font-size:12.5px;margin-top:1px}
-.vrow{display:grid;grid-template-columns:1fr 160px 1fr;align-items:center;padding:clamp(8px,1.6vh,16px) 0;border-top:1px solid var(--line)}
+.vrow{display:grid;grid-template-columns:1fr 160px 1fr;align-items:center;padding:clamp(6px,calc(1.6vh - 2px),16px) 0;border-top:1px solid var(--line)}
 .vrow .lab{text-align:center;color:var(--ink-2);font-size:13px}
 .side{display:flex;align-items:center;gap:14px}
 .side b{font:700 clamp(32px,5.4vh,60px)/1 var(--cond);letter-spacing:-.01em;white-space:nowrap}
@@ -33,7 +33,7 @@
 .side.r b{text-align:right}
 
 .arows{margin-top:8px;display:flex;flex-direction:column}
-.arow{display:grid;grid-template-columns:40px 1fr 150px 1fr 40px;gap:12px;align-items:center;padding:9px 0}
+.arow{display:grid;grid-template-columns:40px 1fr 150px 1fr 40px;gap:12px;align-items:center;padding:clamp(5px,calc(1.6vh - 5px),9px) 0}
 .arow + .arow{border-top:1px solid var(--line)}
 .arow b{font:700 21px/1 var(--cond)}
 .arow b:last-child{text-align:right}
@@ -75,9 +75,8 @@
 .dacc tbody tr:hover{background:var(--raise)}
 .dacc tbody tr:hover td.go{color:var(--ink)}
 .plist{list-style:none;padding:0;display:flex;flex-direction:column;gap:1px}
-.plist li{display:grid;grid-template-columns:3px 1fr auto;gap:12px;align-items:center;padding:8px 10px;margin:0 -10px;border-radius:9px;cursor:pointer;transition:background-color .12s}
+.plist li{display:grid;grid-template-columns:8px 1fr auto;gap:12px;align-items:center;padding:8px 10px;margin:0 -10px;border-radius:9px;cursor:pointer;transition:background-color .12s}
 .plist li:hover{background:var(--raise)}
-.plist .bar{width:3px;height:18px;border-radius:2px;background:var(--c)}
 .plist .n{font-weight:600;color:var(--ink)}
 .plist .m{font:600 14px var(--cond);color:var(--ink-3)}
 #v-data{position:relative}

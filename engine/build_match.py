@@ -18,6 +18,8 @@ LOOK_BACK = 30.0
 MIN_RALLY = 3.0
 SERVE_LEAD = 1.0
 BALL_SAME_S = 0.7
+SERVE_BALL_S = 0.8
+SERVE_BALL_MIN = 2
 LOCAL = 4
 
 
@@ -40,6 +42,16 @@ def rally(evs, t_score, fixed_t0):
         if e["type"] != "serve":
             rally_started = True
     return t0, serve, evs
+
+
+def serve_has_ball(box, t, frames, window):
+    x0, y0, x1, y1 = box
+    w, h = x1 - x0, y1 - y0
+    n = 0
+    for fr, bs in zip(frames, window):
+        if abs(fr["t"] - t) <= SERVE_BALL_S:
+            n += any(x0 - 0.5 * w < (b[0] + b[2]) / 2 < x1 + 0.5 * w and y0 - 1.2 * h < (b[1] + b[3]) / 2 < y0 + 0.4 * h for b in bs)
+    return n >= SERVE_BALL_MIN
 
 
 class Scan:
@@ -212,11 +224,12 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
             H = reg.at(frames[f]["t"])
             return None if H is None else float(apply_h(H, 960.0, y)[1])
 
+        window = [not_shoes(balls.get(fr["t"], fr["balls"]), fr["people"]) for fr in frames]
         cands = []
         for n, tr in enumerate(all_tr):
             for e in pose_detect(frames, tr, lambda f, grounded, tr=tr: ground_near(tr, f, grounded), ref_y):
-                cands.append({**e, "tr": n})
-        window = [not_shoes(balls.get(fr["t"], fr["balls"]), fr["people"]) for fr in frames]
+                if e["type"] != "serve" or serve_has_ball(frames[e["fi"]]["people"][e["k"]]["b"], e["t"], frames, window):
+                    cands.append({**e, "tr": n})
         for c in contacts(frames, window, [reg.at(fr["t"]) for fr in frames]):
             n = track_of.get((c["fi"], c["k"]))
             if n is None:
@@ -251,7 +264,7 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
         seen = sorted({pid for (f, _), pid in ids.items() if frames[f]["t"] >= t0})
         won = p["winner"] == meta["us"]
         ours = [e for e in evs if e["player"]]
-        last_attack = next((e for e in reversed(evs) if e["type"] in ("spike", "block", "serve")), None)
+        last_attack = next((e for e in reversed(evs) if e["type"] in ("spike", "block")), None)
         closer = last_attack["player"] if won and last_attack else None
         level = 3 if closer else 2 if any(e["type"] in ("spike", "block") for e in ours) else 1 if ours else 0
         out_points.append({**p, "t0": t0, "start": "saque" if serve else "fijo", "won": won, "events": evs, "players": sorted({e["player"] for e in ours}), "seen": seen, "closer": closer, "highlight": {"level": level}})
