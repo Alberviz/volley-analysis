@@ -1,0 +1,44 @@
+# Estado (2026-12-09)
+
+Probado de punta a punta sobre un partido real de pista cubierta (25 min, una cámara móvil, 61 puntos en el marcador).
+
+## Qué es fiable y qué no
+
+| Pieza | Estado | Cómo se ha comprobado |
+|---|---|---|
+| Puntos, ganador y tanteo | **Fiable** | Marcador leído con plantillas y revisado en una hoja por set (`score_fix.json` corrige duplicados y huecos) |
+| Inicio y fin de cada punto | **Aproximado** | Ventana fija de 16 s antes del cambio de marcador; a veces incluye el final del punto anterior o corta un saque largo |
+| Lectura del vídeo | **Exacta** | ffmpeg con rejilla fija ([ADR 0003](adr/0003-lectura-exacta-del-video.md)) |
+| Identidad de los jugadores seguidos | **Fiable cuando asigna** | Hojas de revisión: todas las acciones asignadas eran del jugador correcto; se queda sin asignar cuando duda |
+| Remate y bloqueo | **Precisos, recall bajo** | 12 de 12 correctos en la hoja; se escapan los que no se ven bien (de espaldas, tapados, sin tobillos visibles) |
+| Colocación y saque | **Pocos datos** | Reglas activas, apenas aparecen en los jugadores seguidos (no colocan) |
+| Recepción y defensa | **No se detectan** | La pose de antebrazos no se distingue de la posición de espera sin ver el balón |
+| Salto y alcance | **Estimado** | ±5 cm en la prueba detallada de abajo; en el partido completo, contra el alcance de pie configurado |
+| Balón en todo el partido | **Insuficiente** | YOLO COCO lo ve en ~13 % de los fotogramas en vuelo; hace falta un detector propio |
+
+## Pendiente
+
+- Detector de balón propio (autoetiquetado con los tramos balísticos buenos o dataset de VolleyVision) para detectar toques, recepciones y defensas.
+- Delimitar cada punto por el saque (pose de saque detrás de la línea de fondo + primer vuelo del balón) en vez de la ventana fija.
+- Recalibración automática cuando el ancla ORB pierde la referencia (cambios grandes de encuadre).
+- Configuración asistida en la app ([06-configuracion-asistida.md](06-configuracion-asistida.md)).
+
+## Análisis fino de un punto: un bloqueo
+
+Pipeline ejecutado sobre 1394,8–1397,6 s del vídeo:
+
+1. `detect_window.py`: YOLO11m (personas y balón) + YOLO11m-pose a 60 fps en GPU. El jugador seguido se identifica por el color dominante de su camiseta.
+2. `ball_track.py`: descarta balones parados (celdas con detecciones persistentes) y enlaza el balón en movimiento en tramos.
+3. `register.py`: la cámara se mueve y hace zoom; cada fotograma se ancla al de referencia (1318 s) con ORB + RANSAC sobre el fondo (personas enmascaradas). Mínimo 825 puntos de anclaje por fotograma.
+4. `calibrate.py`: calibración del fotograma de referencia con las líneas amarillas (bandas, central, ataque) y la cinta de la red a 2,43 m. Error 1,6 px.
+5. `fit3d.py`: parábola 3D con gravedad conocida ajustada a las detecciones (error 2,7 px), anclando el contacto al plano del jugador.
+6. `hand_net.py`: altura de las yemas (muñeca + 10,8 % de la estatura en la dirección del antebrazo) cortando el rayo de la cámara con el plano de la red. La cámara está a ~3,1 m de altura, así que a alturas de 2,5–3 m un error de ±1 m en la profundidad cambia la altura menos de 3 cm: la medida es robusta. Salto = alcance en el bloqueo − alcance parado (`players.json` de la carpeta del partido). `jump.py` (escala del torso, tobillos) queda como comprobación: da 64–74 cm.
+
+Medir hasta la muñeca y no hasta las yemas daba ~20 cm de menos. La altura del remate es la del centro del balón; la mano que lo golpea está ~10 cm (un radio) por encima.
+7. `spike.py`: velocidad del remate = distancia en 3D del punto de contacto al punto donde defendemos ÷ tiempo entre ambos. El instante de contacto sale del cruce del tramo de la colocación con el del remate (≈1396,65 s, coincide con el ajuste); la defensa es el fotograma en que el balón cambia de sentido, y su posición la de los pies del defensor (0,3 m por delante, a 0,4 m de altura). Ajustar una parábola solo al tramo del remate no funciona con una cámara: con 7 puntos y el balón casi en línea con la cámara, la profundidad queda indeterminada y la defensa salía bajo el suelo. Resultado: 8,1 m en 0,35 s ≈ 85 km/h (horquilla 74–97 km/h; la incertidumbre principal es el instante exacto, ±1 fotograma = ±4 km/h).
+8. `reproject.py` y `render_overlay.py`: trayectoria en cada fotograma y clip con los datos incrustados.
+
+Resultado: colocación alta del rival (6,3 m/s a 62°, ápice 4,46 m, 1,16 s de vuelo) a su zona 2; remate rival a 2,73 m, a 1,3 m de la red; el jugador seguido bloquea con las yemas a 2,92 m, unos 70 cm por encima de su alcance de pie.
+
+Lección: la primera versión asignó el contacto al jugador seguido forzando el ajuste hacia nuestro campo. El ajuste 3D sin anclar ya situaba el contacto en campo rival. Regla del motor: el contacto se asigna al jugador del lado de la red que indique la trayectoria, nunca se ancla a un jugador sin comprobar el lado.
+

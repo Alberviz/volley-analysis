@@ -1,0 +1,116 @@
+import numpy as np
+
+KP = 0.3
+MIN_RUN = 2
+LIFT = 0.3
+COURT_X = 6.0
+COURT_Y = 10.5
+UPRIGHT = 0.8
+SAME_ACTION_S = 0.8
+
+
+def _ang(a, b, c):
+    u, v = a - b, c - b
+    return float(np.degrees(np.arccos(np.clip(u @ v / (np.linalg.norm(u) * np.linalg.norm(v) + 1e-9), -1, 1))))
+
+
+def body(kp):
+    kp = np.asarray(kp)
+    ok = kp[:, 2] > KP
+    if not (ok[5] and ok[6] and ok[11] and ok[12]):
+        return None
+    sho, hip = kp[[5, 6], :2].mean(0), kp[[11, 12], :2].mean(0)
+    torso = float(np.linalg.norm(sho - hip))
+    if torso < 8:
+        return None
+    face = [kp[i, 1] for i in range(5) if ok[i]]
+    head = min(face) if face else sho[1] - 0.35 * torso
+    arms = []
+    for s, e, w in ((5, 7, 9), (6, 8, 10)):
+        if ok[s] and ok[e] and ok[w]:
+            arms.append({"up": kp[w, 1] < head - 0.25 * torso and kp[e, 1] < kp[s, 1], "ext": _ang(kp[s, :2], kp[e, :2], kp[w, :2]), "w": kp[w, :2], "e": kp[e, :2]})
+        else:
+            arms.append(None)
+    ank = kp[[15, 16]][ok[[15, 16]]]
+    return {"torso": torso, "upright": float(hip[1] - sho[1]) > UPRIGHT * torso, "arms": arms, "ank": ank[:, :2] if len(ank) else None}
+
+
+def pose_of(b, lift):
+    if b is None or not b["upright"]:
+        return None
+    L, R = b["arms"]
+    up = [a for a in (L, R) if a and a["up"]]
+    if L and R and len(up) == 2:
+        close = np.linalg.norm(L["w"] - R["w"]) < 0.6 * b["torso"]
+        if min(L["ext"], R["ext"]) > 140:
+            return "both_up"
+        if close and min(L["ext"], R["ext"]) > 80:
+            return "hands_high"
+        return None
+    if len(up) == 1 and up[0]["ext"] > 120 and lift is not None and lift > LIFT:
+        return "one_up_air"
+    if len(up) == 1 and up[0]["ext"] > 120:
+        return "one_up"
+    return None
+
+
+def classify(pose, X, Y, air):
+    if abs(X) > COURT_X or abs(Y) > COURT_Y:
+        return None
+    a = abs(Y)
+    if pose in ("one_up", "one_up_air", "both_up") and a > 8.3:
+        return "serve"
+    if pose == "both_up" and a < 1.5 and air:
+        return "block"
+    if pose == "hands_high" and a < 6:
+        return "set"
+    if pose == "one_up_air" and a < 4.5:
+        return "spike"
+    return None
+
+
+def detect(frames, track, ground, ref_y=None):
+    bodies = {f: body(frames[f]["people"][k]["kp"]) for f, k in track}
+
+    def lift(f):
+        b = bodies[f]
+        if b is None or b["ank"] is None or ref_y is None:
+            return None
+        base = [ref_y(ff, float(bodies[ff]["ank"][:, 1].max())) for ff, _ in track if abs(ff - f) <= 15 and bodies[ff] is not None and bodies[ff]["ank"] is not None]
+        base = [v for v in base if v is not None]
+        now = ref_y(f, float(b["ank"][:, 1].max()))
+        if len(base) < 5 or now is None:
+            return None
+        return (float(np.median(base)) - now) / b["torso"]
+
+    runs, cur = [], None
+    for f, k in track:
+        lf = lift(f)
+        ps = pose_of(bodies[f], lf)
+        if ps and cur and f - cur[-1][0] <= 2:
+            cur.append((f, k, ps, lf))
+        else:
+            if cur and len(cur) >= MIN_RUN:
+                runs.append(cur)
+            cur = [(f, k, ps, lf)] if ps else None
+    if cur and len(cur) >= MIN_RUN:
+        runs.append(cur)
+    out = []
+    for r in runs:
+        poses = [p for _, _, p, _ in r]
+        air = max((l for *_, l in r if l is not None), default=0) > LIFT
+        rank = {"one_up_air": 4, "both_up": 3, "hands_high": 2, "one_up": 1}
+        pose = max(set(poses), key=lambda p: (rank[p], poses.count(p)))
+        f, k, _, _ = r[len(r) // 2]
+        g = ground(f)
+        if g is None:
+            continue
+        typ = classify(pose, g[0], g[1], air)
+        if typ:
+            out.append({"fi": f, "k": k, "t": frames[f]["t"], "type": typ, "n": len(r), "X": g[0], "Y": g[1]})
+    kept = []
+    for e in sorted(out, key=lambda e: e["t"]):
+        if kept and kept[-1]["type"] == e["type"] and e["t"] - kept[-1]["t"] < SAME_ACTION_S:
+            continue
+        kept.append(e)
+    return kept

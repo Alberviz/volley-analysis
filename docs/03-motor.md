@@ -1,0 +1,74 @@
+# Motor de análisis
+
+Objetivo: analizar un vídeo completo con la GPU y reglas deterministas, y dejar a la IA solo la revisión de hojas de imágenes pequeñas (una por set para el marcador y, si hace falta, una por punto dudoso). Cada partido vive en su carpeta (`projects/<partido>/` o `work/`, fuera de git) y todos los pasos se ejecutan desde ella.
+
+Todos los pasos leen el vídeo con `engine/video_io.py` ([ADR 0003](adr/0003-lectura-exacta-del-video.md)): ffmpeg con búsqueda exacta y tiempos en una rejilla fija `k / fps`. Ningún script abre el vídeo con OpenCV.
+
+## Pasos
+
+| Paso | Script | Entrada → salida | Coste (vídeo de 25 min, RTX 4050) |
+|---|---|---|---|
+| 1. Escaneo | `scan.py vídeo t0 t1 scan.jsonl [fps=15]` | vídeo → por fotograma: balones (YOLO11m, COCO) y personas con pose (YOLO11m-pose) y fracciones de color de torso y pantalón | ~35 min GPU; reanudable |
+| 2. Anclaje de cámara | `register_scan.py vídeo scan.jsonl ref.png regs.jsonl [fps=5]` | homografía de cada fotograma al de referencia (ORB + RANSAC con las personas enmascaradas) | ~8 min CPU; reanudable |
+| 3. Calibración | `calibrate.py` | fotograma de referencia + semillas de líneas → `cam_ref*.json` | segundos; ver [configuración asistida](06-configuracion-asistida.md) |
+| 4. Marcador | `scoreboard2.py` | vídeo + cajas de los dígitos por set → `score2.json` | ~1 min CPU |
+| 5. Revisión del marcador | `score_sheet.py` | hoja con el marcador tras cada cambio → correcciones en `score_fix.json` (duplicados y puntos perdidos) | 1 imagen por set |
+| 6. Puntos | `build_points.py` | marcador corregido → `points.json` (ventana de 16 s antes del cambio de marcador, ganador, tanteo) | instantáneo |
+| 7. Partido | `build_match.py points scan regs cam players meta salida` | todo lo anterior → `match.json` (ver abajo) | ~1 min CPU |
+| 8. App | `server.py carpeta [puerto]` | `match.json` + vídeo → `http://127.0.0.1:8770`; ver [04-app.md](04-app.md) | — |
+
+`whistles.py` (silbatos por el tono de 2,5–4,8 kHz) queda como herramienta: los silbatos existen pero no siempre se detectan los dos (saque y final), así que no delimitan los puntos.
+
+Análisis fino de un punto concreto (trayectoria 3D del balón, colocación, velocidad del remate): `ballscan.py` (balón a 60 fps en la ventana) → `rallies.py` → `fit3d.py`, `hand_net.py`, `spike.py`, `render_overlay.py`. Ver [07-estado.md](07-estado.md).
+
+## Qué hace `build_match.py`
+
+1. **Lado de cada equipo por set**: dónde están los jugadores seguidos según su firma inicial.
+2. **Seguimiento**: en cada punto, las personas se enlazan entre fotogramas por solapamiento de cajas (`identity.tracks`).
+3. **Identidad** ([ADR 0004](adr/0004-identidad-por-seguimiento.md)): con el color medio de cada pista de nuestro lado se aprenden 8 grupos de color (k-medias sembrado con las firmas de `players.json`); los grupos a menos de 0,33 se funden, porque una misma persona se reparte entre dos grupos según la postura. Cada jugador se queda con el grupo de su firma; una pista es suya si su grupo más cercano es el suyo, y si dos pistas simultáneas compiten, gana la más cercana. En el instante de cada acción se comprueba el color de ±4 fotogramas de esa pista, para no heredar una identidad tras un cruce de jugadores.
+4. **Acciones por pose** (`pose_actions.py`), sostenidas al menos 2 fotogramas a 15 fps y solo con el torso erguido:
+
+   | Acción | Regla |
+   |---|---|
+   | Saque | un brazo arriba y extendido, detrás de la línea de fondo (`|Y| > 8,3 m`) |
+   | Bloqueo | los dos brazos arriba y extendidos, en el aire, a menos de 1,5 m de la red |
+   | Colocación | las dos manos altas y juntas, codos abiertos, a menos de 6 m de la red |
+   | Remate | un brazo arriba y extendido, en el aire, a menos de 4,5 m de la red |
+
+   «Arriba» es muñeca por encima de la cabeza y codo por encima del hombro; «en el aire», los tobillos subidos al menos 0,3 veces el torso respecto a la mediana de ±1 s, medidos en la imagen de referencia para no confundir un movimiento de cámara con un salto. La posición en el campo es la mediana de los pies de ±8 fotogramas; el equipo, el lado de la red donde pasa la mayor parte de la pista. Precisión medida en una hoja de revisión de 12 acciones de los jugadores seguidos: 12 de 12 correctas en tipo y en jugador. El recall es bajo a propósito (unas 6–7 acciones por jugador en ~30 puntos): se prefiere no inventar.
+5. **Salto y alcance** de los remates y bloqueos de los jugadores seguidos: yemas contra el plano del jugador, menos su alcance de pie.
+6. **Punto**: ganado o no, jugadores seguidos que tocan (`players`), jugadores vistos en pista (`seen`), quién cierra el punto (`closer`: el autor del último remate, bloqueo o saque de un punto ganado) y nivel de highlight (3 cierra un jugador seguido, 2 remata o bloquea, 1 toca).
+
+## Formato de `match.json`
+
+```json
+{
+  "meta": {"home": "…", "away": "…", "us": "home", "video": "partido.mp4", "sets": [{"n": 1, "home": 25, "away": 23}]},
+  "players": {"ana": {"nombre": "Ana", "rol": "receptora", "estatura_m": 1.74, "alcance_parado_m": 2.25, "color": "#5b9bff"}},
+  "our_side": {"1": 1, "2": -1},
+  "points": [{
+    "id": 1, "set": 1, "t_score": 846.5, "t0": 830.5, "t1": 847.5, "winner": "away", "home": 0, "away": 1, "inferred": false,
+    "won": false, "players": ["ana"], "seen": ["ana"], "closer": null, "highlight": {"level": 2},
+    "events": [{"t": 837.8, "type": "spike", "frames": 4, "player": "ana", "team": "us", "box": [1120, 337, 1228, 540], "X": 1.2, "Y": 3.6, "reach": 2.95, "jump": 0.7}]
+  }]
+}
+```
+
+Los tiempos son segundos del vídeo; `X` (a lo largo de la red) e `Y` (hacia el fondo, positivo en el campo de la cámara) son metros sobre el campo con origen en el centro de la red; `box` son píxeles del fotograma en ese instante.
+
+## Revisión barata con imágenes
+
+`review_sheet.py vídeo items.json hoja.jpg [columnas]` monta una hoja de recortes (cada item: `t`, `x`, `y`, `label` y, opcional, `box`, que encuadra a la persona). Es la forma de comprobar identidad y acciones mirando 15–20 recortes, nunca el vídeo entero.
+
+## Lecciones (no repetir)
+
+- **Nunca leer el vídeo saltando con OpenCV** (`CAP_PROP_POS_FRAMES` / `POS_MSEC`): los tiempos se desfasaban del vídeo real (+0,35 s en la primera mitad del partido de prueba y −1,9 s en la segunda, tras reanudar el escaneo), las cajas de acción caían sobre otra persona y la identidad parecía fallar. Ver [ADR 0003](adr/0003-lectura-exacta-del-video.md).
+- **El modelo de acciones de VolleyVision no sirve en este tipo de vídeo** (cámara lateral alta, pista cubierta amateur): en una hoja de revisión, 1 de cada 10 «remates» lo era; marcaba gente de pie. Se retiró del motor (ahorra ~10 min de GPU por partido). Las reglas de pose aciertan mucho más en remate, bloqueo y colocación.
+- **Recepción y defensa no se detectan por pose**: los antebrazos juntos con codos rectos también aparecen en la posición de espera, con las manos en las rodillas o al recoger el balón (1 de cada 7 acertaba). Hace falta el balón: detector propio entrenado con los tramos balísticos buenos o con el dataset de VolleyVision.
+- **La cercanía de una detección de balón a las manos no confirma un toque**: hay balones parados en el suelo junto a los jugadores.
+- **El balón con YOLO COCO no basta para el partido entero.** A 15 fps lo ve en vuelo en ~13 % de los fotogramas de algunos rallies; TrackNetV3 ajustado a vóley playa lo ve en el 15 % en pista cubierta. Las zapatillas de colores vivos y los balones de reserva dan falsos positivos.
+- **Los límites del rally no salen de la actividad del balón** (entre puntos el balón se pasa y bota). Salen del marcador (fiable) y, de forma aproximada, de una ventana fija antes del cambio.
+- **El contacto se asigna al jugador del lado de la red que diga la trayectoria**, nunca forzando el ajuste hacia el jugador que esperamos.
+- **Alcances hasta las yemas, contra el plano del jugador**: con la cámara a ~3,1 m, las alturas de 2,5–3 m apenas dependen de la profundidad.
+- **La calibración usa X de 0 a 9 m** (de un poste al otro), no centrada: `build_match.ground_of` la centra restando 4,5 m. Un límite `|X| < 6` sobre la X sin centrar descartaba un tercio de la pista, justo la zona del opuesto, y dejaba sin acciones a ese jugador.
+- **La identidad por fotograma suelto con una firma fija no funciona**: ver [ADR 0004](adr/0004-identidad-por-seguimiento.md).

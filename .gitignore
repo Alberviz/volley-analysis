@@ -1,0 +1,11 @@
+.venv/
+work/
+projects/
+models/*.pt
+*.pt
+third_party/
+mockup/media/*.mp4
+mockup/media/*.jpg
+__pycache__/
+*.pyc
+.DS_Store

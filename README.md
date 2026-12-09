@@ -1,0 +1,57 @@
+# Volley Analysis
+
+**Análisis local de vídeos de voleibol grabados con una sola cámara.** Separa el partido en puntos leyendo el marcador, reconoce remates, bloqueos, colocaciones y saques con la pose de cada jugador, sigue a los jugadores que tú eliges por el color de su ropa y mide sus saltos y alcances. Todo se ve en una app con el vídeo, una línea de tiempo que salta los tiempos muertos y una vista de datos.
+
+El vídeo no sale de tu ordenador: el análisis lo hace tu GPU con modelos abiertos y, cuando hace falta criterio (comprobar el marcador, revisar un punto dudoso), tu propio agente de IA mira hojas pequeñas de recortes, nunca el partido entero.
+
+> Estado: prototipo funcional, probado de punta a punta sobre un partido real de pista cubierta. Qué es fiable y qué no: [docs/07-estado.md](docs/07-estado.md).
+
+*Local, single-camera volleyball video analysis: points from the scoreboard, pose-based actions, player identity by clothing, jumps and reaches, and a video app that skips dead time. Your video never leaves your machine.*
+
+## Qué hace
+
+- **Puntos**: lee el marcador sobreimpreso y crea un punto por cada cambio, con ganador y tanteo.
+- **Acciones**: remate, bloqueo, colocación y saque a partir de la pose (YOLO11-pose) y la posición en el campo calibrado. Prefiere callar a inventar.
+- **Tus jugadores**: los sigue a lo largo de cada punto y los reconoce por la ropa; los demás quedan como «vuestro equipo» o «rival».
+- **Saltos y alcances**: altura de las yemas en el contacto contra el plano del jugador, menos su alcance de pie.
+- **App**: vídeo con modos de reproducción (sin tiempos muertos, solo los toques de un jugador, highlights), panel del punto y vista de datos con la comparativa entre jugadores y el tanteo set a set.
+
+## Empezar
+
+Requisitos: Python 3.12, [uv](https://docs.astral.sh/uv/), ffmpeg y una GPU NVIDIA (funciona en CPU, mucho más lento).
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python torch torchvision --index-url https://download.pytorch.org/whl/cu128
+uv pip install --python .venv/bin/python -e .
+cp players.example.json work/players.json   # edita nombres, alturas y colores de tus jugadores
+```
+
+El análisis paso a paso está en [docs/03-motor.md](docs/03-motor.md). Con la carpeta del partido lista, la app se abre con:
+
+```bash
+.venv/bin/python engine/server.py work 8770   # http://127.0.0.1:8770
+```
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [01-vision.md](docs/01-vision.md) | Para quién es, qué problema resuelve y principios |
+| [02-arquitectura.md](docs/02-arquitectura.md) | Modelo de datos y preparación para varias cámaras |
+| [03-motor.md](docs/03-motor.md) | Pasos del análisis, formato de `match.json` y lecciones |
+| [04-app.md](docs/04-app.md) | La app: vistas, modos de reproducción, atajos |
+| [05-voleibol.md](docs/05-voleibol.md) | Dominio: tempos, evaluación de colocaciones, códigos DataVolley |
+| [06-configuracion-asistida.md](docs/06-configuracion-asistida.md) | Diseño del flujo «elige tus jugadores» y de la calibración guiada |
+| [07-estado.md](docs/07-estado.md) | Qué funciona, qué no y con qué precisión |
+| [08-open-source.md](docs/08-open-source.md) | Proyectos usados y evaluados |
+| [09-diseno-vista-datos.md](docs/09-diseno-vista-datos.md) | Direcciones de diseño de la vista Datos y por qué ganó la elegida |
+| [adr/](docs/adr/README.md) | Decisiones de arquitectura |
+
+## Contribuir
+
+Lee [CONTRIBUTING.md](CONTRIBUTING.md). Si trabajas con un agente de IA, [AGENTS.md](AGENTS.md) tiene las reglas del repositorio.
+
+## Licencia
+
+[AGPL-3.0](LICENSE), por Ultralytics YOLO ([ADR 0002](docs/adr/0002-licencia-agpl.md)). Las fuentes Barlow van bajo SIL Open Font License.

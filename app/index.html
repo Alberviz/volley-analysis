@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Volley Analysis</title>
+<link rel="preload" href="fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Barlow-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="data.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand">Volley Analysis</div>
+  <div class="match" id="match"></div>
+  <nav class="tabs" aria-label="Vista">
+    <button aria-pressed="true" data-view="video">Vídeo</button>
+    <button aria-pressed="false" data-view="data">Datos</button>
+  </nav>
+</header>
+
+<main id="main">
+<section class="view" id="v-video">
+  <div class="stage">
+    <div class="vcol">
+      <div class="player" id="player">
+        <video id="vid" preload="metadata" playsinline></video>
+        <div class="msg" id="vmsg" hidden></div>
+        <div class="skip" id="skip"></div>
+      </div>
+      <div class="ctrl" id="ctrl">
+        <button class="ib" id="prev" title="Punto anterior (←)" aria-label="Punto anterior"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM19 5v14l-10-7z"/></svg></button>
+        <button class="ib play" id="play" title="Reproducir (espacio)" aria-label="Reproducir"><svg viewBox="0 0 24 24" fill="currentColor"><path id="playIcon" d="M8 5v14l11-7z"/></svg></button>
+        <button class="ib" id="next" title="Punto siguiente (→)" aria-label="Punto siguiente"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM5 5v14l10-7z"/></svg></button>
+        <div class="time" id="time"></div>
+        <button class="mode" id="modeBtn" popovertarget="modeMenu" aria-haspopup="menu" aria-expanded="false"><span id="modeLab"></span><small id="modeN"></small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 14l5-5 5 5"/></svg></button>
+        <div class="right">
+          <button class="rate" aria-pressed="false" data-rate=".25">¼×</button>
+          <button class="rate" aria-pressed="false" data-rate=".5">½×</button>
+          <button class="rate" aria-pressed="true" data-rate="1">1×</button>
+          <button class="rate" aria-pressed="false" data-rate="2">2×</button>
+          <span class="sep"></span>
+          <button class="ib" id="mute" title="Sonido (M)" aria-label="Silenciar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path id="muteWave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+          <button class="ib" id="fs" title="Pantalla completa (F)" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <aside id="panel" aria-live="polite"></aside>
+  </div>
+  <div class="tl" id="tl">
+    <div class="bars" id="bars"><div class="head" id="head"></div></div>
+    <div class="tl-foot" id="tlfoot"></div>
+    <div class="legend" id="legend"></div>
+    <div class="tip" id="tip"></div>
+  </div>
+  <div class="menu" id="modeMenu" popover role="menu" aria-label="Qué reproducir"></div>
+</section>
+
+<section class="view" id="v-data" hidden></section>
+</main>
+</body>
+</html>

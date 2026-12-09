@@ -1,0 +1,219 @@
+import bisect
+import json
+import sys
+
+import numpy as np
+
+sys.path.insert(0, __file__.rsplit("/", 1)[0])
+from geom import Camera, Registration, apply_h
+from identity import MIN_FRAMES, Identity, feat, our_tracks, tracks
+from pose_actions import detect as pose_detect
+
+ID_THR = 0.9
+HAND_FRAC = 0.108
+COURT_W = 9.0
+LOCAL = 4
+
+
+def iou(a, b):
+    x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0, x1 - x0) * max(0, y1 - y0)
+    return inter / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter + 1e-6)
+
+
+class Scan:
+    def __init__(self, path, reg):
+        self.frames = []
+        with open(path) as fh:
+            for l in fh:
+                self.frames.append(json.loads(l))
+        self.t = [f["t"] for f in self.frames]
+        self.reg = reg
+
+    def near(self, t):
+        i = bisect.bisect_left(self.t, t)
+        js = [j for j in (i - 1, i) if 0 <= j < len(self.t)]
+        return self.frames[min(js, key=lambda j: abs(self.t[j] - t))] if js else None
+
+    def window(self, a, b):
+        return self.frames[bisect.bisect_left(self.t, a):bisect.bisect_right(self.t, b)]
+
+
+def sig_dist(p, firma):
+    return float(np.abs(np.array(p["torso"]) - firma["torso"]).sum() + 0.7 * np.abs(np.array(p["shorts"]) - firma["shorts"]).sum())
+
+
+def identify(frame, players):
+    out = {}
+    for pid, pl in players.items():
+        ds = [(sig_dist(p, pl["firma"]), k) for k, p in enumerate(frame["people"])]
+        if ds:
+            d, k = min(ds)
+            if d < ID_THR:
+                out[k] = pid
+    return out
+
+
+def ground_of(cam, H, p):
+    kp = np.array(p["kp"])
+    ank = kp[[15, 16]]
+    ank = ank[ank[:, 2] > 0.3]
+    if not len(ank):
+        return None
+    x, y = cam.ground(*apply_h(H, ank[:, 0].mean(), ank[:, 1].max()))
+    return x - COURT_W / 2, y
+
+
+def track_person(scan, t, box, a, b):
+    seq = []
+    for direction, frames in ((-1, scan.window(a, t)[::-1]), (1, scan.window(t, b))):
+        cur = box
+        for fr in frames:
+            best = max(fr["people"], key=lambda p: iou(p["b"], cur), default=None)
+            if best is None or iou(best["b"], cur) < 0.3:
+                break
+            cur = best["b"]
+            seq.append((fr["t"], fr, best))
+    return sorted(seq, key=lambda x: x[0])
+
+
+def jump_reach(cam, reg, seq, height, standing):
+    stand, best = None, None
+    for t, fr, p in seq:
+        H = reg.at(t)
+        if H is None:
+            continue
+        kp = np.array(p["kp"])
+        if (kp[[15, 16], 2] > 0.3).all():
+            g = ground_of(cam, H, p)
+            v = kp[[15, 16], 1].max()
+            if g and (stand is None or v > stand[0]):
+                stand = (v, g)
+    if stand is None:
+        return None
+    Y = stand[1][1]
+    for t, fr, p in seq:
+        H = reg.at(t)
+        if H is None:
+            continue
+        kp = np.array(p["kp"])
+        k = int(np.argmin(kp[[9, 10], 1]))
+        if kp[9 + k, 2] < 0.3 or kp[7 + k, 2] < 0.3:
+            continue
+        W = cam.on_plane_y(*apply_h(H, *kp[9 + k, :2]), Y)
+        E = cam.on_plane_y(*apply_h(H, *kp[7 + k, :2]), Y)
+        f = W - E
+        tip = W + f / (np.linalg.norm(f) + 1e-9) * HAND_FRAC * height
+        h = -tip[2]
+        if 1.2 < h < 3.8 and (best is None or h > best):
+            best = h
+    if best is None or (standing and not 0.1 <= best - standing <= 1.1):
+        return None
+    return {"reach": round(best, 2), "jump": round(best - standing, 2) if standing else None, "X": round(stand[1][0], 2), "Y": round(Y, 2)}
+
+
+def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, out_path):
+    cam = Camera(cam_path)
+    reg = Registration(regs_path)
+    players = json.load(open(players_path))
+    meta = json.load(open(meta_path))
+    points = json.load(open(points_path))
+    scan = Scan(scan_path, reg)
+    sides = {}
+    for p in points:
+        for fr in scan.window(p["t0"], p["t1"])[::5]:
+            H = reg.at(fr["t"])
+            if H is None:
+                continue
+            for k, pid in identify(fr, players).items():
+                g = ground_of(cam, H, fr["people"][k])
+                if g and abs(g[1]) < 10:
+                    sides.setdefault(p["set"], []).append(np.sign(g[1]))
+    our_sign = {s: (1 if np.mean(v) >= 0 else -1) for s, v in sides.items()}
+
+    def side_of(fr, q):
+        H = reg.at(fr["t"])
+        g = ground_of(cam, H, q) if H is not None else None
+        return None if g is None or abs(g[1]) > 10 or abs(g[0]) > 6 else int(np.sign(g[1]))
+
+    per_point = {}
+    for p in points:
+        frames = scan.window(p["t0"], p["t1"])
+        mine = our_sign.get(p["set"], 1)
+
+        def ours(tr, frames=frames, mine=mine):
+            s = [side_of(frames[f], frames[f]["people"][k]) for f, k in tr[::4]]
+            s = [x for x in s if x is not None]
+            return bool(s) and np.mean(np.array(s) == mine) > 0.5
+
+        per_point[p["id"]] = (frames, our_tracks(frames, ours))
+    ident = Identity(players, [f for _, trs in per_point.values() for _, f, n in trs if n >= MIN_FRAMES])
+    out_points = []
+    for p in points:
+        frames, trs = per_point[p["id"]]
+        ids = ident.assign(trs)
+        ft = [f["t"] for f in frames]
+        mine = our_sign.get(p["set"], 1)
+        all_tr = [tr for tr in tracks(frames) if len(tr) >= 4]
+        track_of = {fk: n for n, tr in enumerate(all_tr) for fk in tr}
+        tr_side = []
+        for tr in all_tr:
+            s = [side_of(frames[f], frames[f]["people"][k]) for f, k in tr[::4]]
+            s = [x for x in s if x is not None]
+            tr_side.append(None if not s else ("us" if np.mean(np.array(s) == mine) > 0.5 else "them"))
+
+        def ground_near(tr, f, frames=frames):
+            gs = []
+            for ff, kk in tr:
+                if abs(ff - f) <= 8:
+                    H = reg.at(frames[ff]["t"])
+                    g = ground_of(cam, H, frames[ff]["people"][kk]) if H is not None else None
+                    if g:
+                        gs.append(g)
+            return tuple(float(v) for v in np.median(np.array(gs), axis=0)) if gs else None
+
+        def ref_y(f, y, frames=frames):
+            H = reg.at(frames[f]["t"])
+            return None if H is None else float(apply_h(H, 960.0, y)[1])
+
+        cands = []
+        for n, tr in enumerate(all_tr):
+            for e in pose_detect(frames, tr, lambda f, tr=tr: ground_near(tr, f), ref_y):
+                cands.append({**e, "tr": n})
+        evs = []
+        for c in cands:
+            person = frames[c["fi"]]["people"][c["k"]]
+            team = tr_side[c["tr"]] or ("us" if np.sign(c["Y"]) == mine else "them")
+            who = ids.get((c["fi"], c["k"])) if team == "us" else None
+            if who:
+                near = [feat(frames[f]["people"][k]) for f, k in all_tr[c["tr"]] if abs(f - c["fi"]) <= LOCAL and sum(frames[f]["people"][k]["torso"])]
+                if near and ident.owner(np.mean(near, axis=0)) != who:
+                    who = None
+            typ = c["type"]
+            ev = {"t": c["t"], "type": typ, "frames": c["n"], "player": who, "team": team, "box": [round(v) for v in person["b"]], "X": round(c["X"], 2), "Y": round(c["Y"], 2)}
+            if who and typ in ("spike", "block"):
+                pl = players[who]
+                jr = jump_reach(cam, reg, track_person(scan, c["t"], person["b"], c["t"] - 0.9, c["t"] + 0.5), pl["estatura_m"], pl.get("alcance_parado_m"))
+                if jr:
+                    ev.update(jr)
+            evs.append(ev)
+        evs.sort(key=lambda x: x["t"])
+        won = p["winner"] == meta["us"]
+        ours = [e for e in evs if e["player"]]
+        last_attack = next((e for e in reversed(evs) if e["type"] in ("spike", "block", "serve")), None)
+        closer = last_attack["player"] if won and last_attack else None
+        level = 3 if closer else 2 if any(e["type"] in ("spike", "block") for e in ours) else 1 if ours else 0
+        out_points.append({**p, "won": won, "events": evs, "players": sorted({e["player"] for e in ours}), "seen": sorted(set(ids.values())), "closer": closer, "highlight": {"level": level}})
+    data = {"meta": meta, "players": {k: {kk: vv for kk, vv in v.items() if kk != "firma"} for k, v in players.items()}, "our_side": our_sign, "points": out_points}
+    json.dump(data, open(out_path, "w"), ensure_ascii=False)
+    print(len(out_points), "puntos; lados", our_sign)
+    for pid in players:
+        es = [e for p in out_points for e in p["events"] if e["player"] == pid]
+        by = {}
+        for e in es:
+            by[e["type"]] = by.get(e["type"], 0) + 1
+        print(pid, "acciones", by, "puntos con toque", sum(pid in p["players"] for p in out_points), "visto en", sum(pid in p["seen"] for p in out_points), "cierra", sum(p["closer"] == pid for p in out_points))
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

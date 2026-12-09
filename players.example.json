@@ -1,0 +1,56 @@
+{
+ "ana": {
+  "nombre": "Ana",
+  "rol": "receptora",
+  "estatura_m": 1.74,
+  "alcance_parado_m": 2.25,
+  "color": "#5b9bff",
+  "firma": {
+   "torso": [
+    0,
+    0.7,
+    0,
+    0.02,
+    0.4,
+    0,
+    0.08
+   ],
+   "shorts": [
+    0,
+    0.6,
+    0.4,
+    0,
+    0.06,
+    0,
+    0
+   ]
+  }
+ },
+ "bruno": {
+  "nombre": "Bruno",
+  "rol": "central",
+  "estatura_m": 1.92,
+  "alcance_parado_m": 2.48,
+  "color": "#ff5d52",
+  "firma": {
+   "torso": [
+    0.9,
+    0,
+    0,
+    0,
+    0.02,
+    0,
+    0.02
+   ],
+   "shorts": [
+    0.4,
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0
+   ]
+  }
+ }
+}

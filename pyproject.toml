@@ -1,0 +1,13 @@
+[project]
+name = "volley-analysis"
+version = "0.1.0"
+description = "Local volleyball video analysis: points, players, jumps, ball trajectories and stats from a single camera"
+requires-python = ">=3.11"
+license = "AGPL-3.0-or-later"
+dependencies = [
+  "ultralytics>=8.3",
+  "opencv-python-headless>=4.9",
+  "numpy>=1.26",
+  "scipy>=1.12",
+  "pillow>=10",
+]
