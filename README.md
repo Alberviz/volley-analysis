@@ -10,11 +10,11 @@ El vídeo no sale de tu ordenador: el análisis lo hace tu GPU con modelos abier
 
 ## Qué hace
 
-- **Puntos**: lee el marcador sobreimpreso y crea un punto por cada cambio, con ganador y tanteo.
+- **Puntos**: lee el marcador sobreimpreso y crea un punto por cada cambio, con ganador, tanteo y quién saca; el inicio sale del saque o del momento en que los jugadores dejan de esperarlo.
 - **Acciones**: remate, bloqueo, colocación y saque a partir de la pose (YOLO11-pose) y la posición en el campo calibrado; recepción y defensa cuando se ve el balón (detector propio entrenado con el mismo partido). Prefiere callar a inventar.
 - **Tus jugadores**: los eliges pulsando sobre ellos en la app; el análisis los sigue a lo largo de cada punto y los reconoce por la ropa. Los demás quedan sin nombre, de tu equipo o del rival.
 - **Saltos y alcances**: altura de las yemas en el contacto contra el plano del jugador, menos su alcance de pie.
-- **App**: vídeo con modos de reproducción (sin tiempos muertos, solo los toques de un jugador, highlights), panel del punto, vista de datos con la comparativa entre jugadores y el tanteo set a set, y vista para elegir a tus jugadores pulsando sobre ellos en fotogramas del partido.
+- **App**: vídeo con modos de reproducción (sin tiempos muertos, solo los toques de un jugador, highlights, recibiendo o sacando) que se pueden descargar como MP4, panel del punto, vista de datos con la comparativa entre jugadores y el tanteo set a set, y vista para elegir a tus jugadores pulsando sobre ellos en fotogramas del partido.
 
 ## Empezar
 
