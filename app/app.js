@@ -33,7 +33,7 @@ function header(model) {
 
 function setView(view, video, data, players) {
   state.view = view;
-  press($$('[data-view]'), $$('[data-view]').find((b) => b.dataset.view === view));
+  press($$('.tabs [data-view]'), $$('.tabs [data-view]').find((b) => b.dataset.view === view));
   $('v-video').hidden = view !== 'video';
   $('v-data').hidden = view !== 'data';
   $('v-players').hidden = view !== 'players';
@@ -57,12 +57,13 @@ async function main() {
   header(model);
   const video = mountVideo(model, state);
   const players = mountPlayers(state);
-  const data = mountData(model, state, (pointId, mode) => {
+  const data = mountData(model, state, (pointId, mode, view) => {
+    if (view) return setView(view, video, data, players);
     setView('video', video, data, players);
     if (mode) video.setMode(mode);
     else video.goPoint(pointId);
   });
-  $$('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view, video, data, players)));
+  $$('.tabs [data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view, video, data, players)));
   setView(state.view, video, data, players);
 }
 

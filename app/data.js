@@ -1,4 +1,4 @@
-import { $, esc, num, clock, plural, actionName, ACTION } from './util.js';
+import { $, esc, num, clock, plural, actionName, ACTION, listJoin } from './util.js';
 
 const ORDER = ['serve', 'reception', 'set', 'spike', 'block', 'defense'];
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>';
@@ -22,6 +22,7 @@ function playerStats(model, pl) {
 export function mountData(model, state, go) {
   const root = $('v-data');
   const [A, B] = model.players;
+  const N = model.players.length;
   let built = false;
 
   function face(pl, s, side) {
@@ -64,6 +65,30 @@ export function mountData(model, state, go) {
     return '<section class="card acts"><h3>Qué hace cada uno</h3><div class="arows">' + body + '</div></section>';
   }
 
+  function roster(stats) {
+    const cell = (v, unit) => v == null ? '<td><b class="none">—</b></td>' : '<td><b>' + v + (unit ? '<small>' + unit + '</small>' : '') + '</b></td>';
+    const rows = model.players.map((pl, i) => {
+      const s = stats[i];
+      return '<tr><th scope="row"><button class="pname" data-mode="p-' + pl.id + '" style="--c:' + pl.color + '" title="Ver sus toques en el vídeo">' + esc(pl.nombre) + '</button><p class="pmeta">' + esc([pl.rol, pl.estatura_m ? num(pl.estatura_m, 2) + ' m' : ''].filter(Boolean).join(' · ')) + '</p></th>' +
+        cell(s.evs.length) + cell(s.closes.length) + cell(s.reach == null ? null : num(s.reach, 2), 'm') + cell(s.jump == null ? null : Math.round(s.jump * 100), 'cm') + '</tr>';
+    }).join('');
+    return '<section class="h2h roster" aria-label="Jugadores"><table><thead><tr><th></th><th>Acciones</th><th>Cierra</th><th>Mejor alcance</th><th>Salto máximo</th></tr></thead><tbody>' + rows + '</tbody></table></section>';
+  }
+
+  function actsAll(stats) {
+    const types = ORDER.filter((t) => stats.some((s) => s.by[t]));
+    const mx = Math.max(1, ...types.flatMap((t) => stats.map((s) => s.by[t] || 0)));
+    const body = types.length
+      ? '<table class="amatrix"><thead><tr><th></th>' + model.players.map((pl) => '<th style="--c:' + pl.color + '">' + esc(pl.nombre) + '</th>').join('') + '</tr></thead><tbody>' +
+        types.map((t) => '<tr><th scope="row">' + actionName(t) + '</th>' + stats.map((s, i) => '<td><b class="' + ((s.by[t] || 0) ? '' : 'lag') + '">' + (s.by[t] || 0) + '</b><span class="track"><i style="--w:' + ((s.by[t] || 0) / mx) + ';--c:' + model.players[i].color + '"></i></span></td>').join('') + '</tr>').join('') + '</tbody></table>'
+      : '<p class="empty">Todavía no hay acciones atribuidas a ' + esc(listJoin(model.players.map((p) => p.nombre))) + '.</p>';
+    return '<section class="card acts"><h3>Qué hace cada uno</h3>' + body + '</section>';
+  }
+
+  function nobody() {
+    return '<section class="nobody"><h2>Sin jugadores seguidos</h2><p>El tanteo y las acciones de los dos equipos están, pero las estadísticas personales necesitan saber a quién seguir.</p><button class="primary" data-view="players">Elegir jugadores</button></section>';
+  }
+
   function sets() {
     const us = model.meta.us;
     let html = '';
@@ -89,18 +114,18 @@ export function mountData(model, state, go) {
         '<line x1="0" x2="' + n + '" y1="' + M + '" y2="' + M + '" class="zero"/>' +
         '<path class="line" d="' + line + '"/></svg>' +
         '<span class="end" style="top:' + (y(diff.at(-1)) / (2 * M) * 100) + '%">' + ours[0] + '–' + ours[1] + '</span></div>' +
-        rug(A) + rug(B) + '</div></div>';
+        model.players.map(rug).join('') + '</div></div>';
     }
     return '<section class="card sets"><div class="cardhead"><h3>Set a set</h3><span class="hint">Por encima de la línea, vais por delante</span></div>' + html + '</section>';
   }
 
-  function accs(sa, sb) {
-    const meas = [...sa.measured.map((e) => [A, e]), ...sb.measured.map((e) => [B, e])].sort((x, y) => y[1].reach - x[1].reach);
+  function accs(stats) {
+    const meas = stats.flatMap((s, i) => s.measured.map((e) => [model.players[i], e])).sort((x, y) => y[1].reach - x[1].reach);
     const jr = meas.length
       ? '<table><thead><tr><th>Jugador</th><th>Acción</th><th>Alcance</th><th>Salto</th><th>Punto</th></tr></thead><tbody>' +
         meas.map(([pl, e]) => '<tr data-go="' + e.point.id + '"><td><i class="dot" style="--c:' + pl.color + '"></i>' + esc(pl.nombre) + '</td><td class="t">' + actionName(e.type) + '</td><td>' + num(e.reach, 2) + ' m</td><td>' + (e.jump != null ? Math.round(e.jump * 100) + ' cm' : '—') + '</td><td class="go">' + e.point.id + ' · ' + e.point.home + '–' + e.point.away + '</td></tr>').join('') + '</tbody></table>'
       : '<p>Aún no hay medidas. Se miden en remates y bloqueos cuando la pose deja ver manos, codos y tobillos.</p>';
-    const closes = [...sa.closes.map((p) => [A, p]), ...sb.closes.map((p) => [B, p])].sort((x, y) => x[1].id - y[1].id);
+    const closes = stats.flatMap((s, i) => s.closes.map((p) => [model.players[i], p])).sort((x, y) => x[1].id - y[1].id);
     const cl = closes.length
       ? '<ol class="plist">' + closes.map(([pl, p]) => {
         const e = [...p.events].reverse().find((x) => x.player === pl.id && ['spike', 'block', 'serve'].includes(x.type));
@@ -119,13 +144,15 @@ export function mountData(model, state, go) {
   }
 
   function build() {
-    const sa = playerStats(model, A), sb = playerStats(model, B);
-    root.innerHTML = '<div class="dv"><div class="dcol">' + h2h(sa, sb) + acts(sa, sb) + '</div><div class="dcol">' + sets() + accs(sa, sb) + '</div></div><div class="tip" id="dtip"></div>';
+    const stats = model.players.map((pl) => playerStats(model, pl));
+    const left = N === 2 ? h2h(...stats) + acts(...stats) : N ? roster(stats) + actsAll(stats) : nobody();
+    root.innerHTML = '<div class="dv"><div class="dcol">' + left + '</div><div class="dcol">' + sets() + accs(stats) + '</div></div><div class="tip" id="dtip"></div>';
     root.addEventListener('click', (e) => {
-      const t = e.target.closest('[data-go],[data-mode]');
+      const t = e.target.closest('[data-go],[data-mode],[data-view]');
       if (!t) return;
       if (t.dataset.go) go(+t.dataset.go);
-      else go(null, t.dataset.mode);
+      else if (t.dataset.mode) go(null, t.dataset.mode);
+      else go(null, null, t.dataset.view);
     });
     const tip = $('dtip');
     root.addEventListener('mouseover', (e) => {

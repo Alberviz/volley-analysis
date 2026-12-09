@@ -40,6 +40,29 @@
 .arow .lab{text-align:center;color:var(--ink-2);font-size:13px}
 .empty{color:var(--ink-3);padding:8px 0}
 
+.h2h.roster{flex:none}
+.roster table{width:100%;border-collapse:collapse}
+.roster th,.roster td{text-align:right;padding:clamp(8px,1.6vh,14px) 0 clamp(8px,1.6vh,14px) 12px;border-top:1px solid var(--line);vertical-align:middle}
+.roster thead th{font:500 12px var(--sans);color:var(--ink-3);border-top:0;padding-top:0;white-space:nowrap}
+.roster th[scope=row]{text-align:left;padding-left:0}
+.roster .pname{font-size:clamp(26px,3.6vh,40px)}
+.roster .pmeta{margin-top:2px;font-size:12.5px}
+.roster td b{font:700 clamp(24px,3.4vh,36px)/1 var(--cond);white-space:nowrap}
+.roster td b small{font:500 12px var(--sans);color:var(--ink-3);margin-left:2px}
+.roster td b.none{color:var(--ink-3);font-weight:600}
+.amatrix{width:100%;border-collapse:collapse;margin-top:8px}
+.amatrix th{font:500 13px var(--sans);color:var(--ink-2);text-align:left;padding:clamp(5px,calc(1.6vh - 5px),9px) 0}
+.amatrix thead th{color:var(--c);font-weight:600;text-align:right}
+.amatrix td{padding:clamp(5px,calc(1.6vh - 5px),9px) 0 clamp(5px,calc(1.6vh - 5px),9px) 16px;border-top:1px solid var(--line)}
+.amatrix tbody th{border-top:1px solid var(--line)}
+.amatrix td b{display:block;text-align:right;font:700 20px/1 var(--cond)}
+.amatrix td .track{margin-top:6px;height:4px}
+.nobody{place-self:center;max-width:40ch;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;margin:auto}
+.nobody h2{font:700 30px/1.1 var(--cond)}
+.nobody p{color:var(--ink-2);text-wrap:pretty}
+.nobody .primary{padding:8px 16px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
+.nobody .primary:hover{background:#fff}
+
 .sets .set + .set{margin-top:14px}
 .sethead{display:flex;align-items:baseline;gap:10px;margin:12px 0 6px}
 .sethead b{font:700 17px var(--cond)}

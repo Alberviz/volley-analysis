@@ -208,7 +208,7 @@ export function mountVideo(model, state) {
 
   function story(p) {
     const names = model.players.map((x) => x.nombre);
-    if (!p.ours.length) return '<p class="story empty">Ni ' + esc(names.join(' ni ')) + ' aparecen en las acciones detectadas de este punto.</p>';
+    if (!p.ours.length) return '<p class="story empty">' + (names.length === 0 ? 'Sin jugadores seguidos: elígelos en la vista Jugadores.' : names.length === 1 ? esc(names[0]) + ' no aparece en las acciones detectadas de este punto.' : 'Ni ' + esc(names.join(' ni ')) + ' aparecen en las acciones detectadas de este punto.') + '</p>';
     const parts = p.touchers.map((id) => {
       const pl = model.byPlayer[id];
       const by = {};

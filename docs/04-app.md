@@ -27,6 +27,8 @@ Diseño y alternativas descartadas en [09-diseno-vista-datos.md](09-diseno-vista
 - **Set a set**: el tanteo punto a punto como una línea (verde por encima: vais por delante) con el resultado al final, y debajo una tira por jugador con los puntos en los que toca. Pasar por encima muestra el punto; un clic lo abre en el vídeo. Un set que el vídeo no termina se marca «Incompleto en el vídeo».
 - **Acordeones**: *Saltos y alcances* (tabla ordenada por alcance; cada fila abre su punto), *Puntos que cierran* y *Qué fiabilidad tienen estos datos*.
 
+El cara a cara es para dos jugadores seguidos. Con uno o con más de dos, pasa a una tabla de jugadores (acciones, puntos que cierra, mejor alcance y salto máximo) y *Qué hace cada uno* a una matriz de acciones por jugador; sin jugadores seguidos, la columna lo dice y lleva a la vista *Jugadores*.
+
 La vista ocupa la pantalla sin scroll a partir de 1100 px de ancho (la vista Vídeo también: por debajo pasa a una columna con el vídeo, la línea de tiempo y el panel del punto, en ese orden); los tamaños de las cifras se adaptan a la altura (de 720 a 1080 px). Por debajo de 1100 px pasa a una columna con scroll.
 
 ## Vista Jugadores
