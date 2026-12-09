@@ -7,6 +7,8 @@ MAX_GAP = 4
 REACH = 1.0
 DIG_REACH = 0.8
 PLATFORM = 0.5
+LEAVE = 1.0
+LEAVE_FRAMES = 10
 
 
 def flight(window, Hs):
@@ -59,6 +61,11 @@ def contact_kind(p, ball, d):
     return None
 
 
+def leaves(pts, f, torso):
+    x, y = pts[f][:2]
+    return any(np.hypot(pts[g][0] - x, pts[g][1] - y) > LEAVE * torso for g in pts if f < g <= f + LEAVE_FRAMES)
+
+
 def contacts(frames, window, Hs):
     pts = flight(window, Hs)
     out = []
@@ -67,6 +74,6 @@ def contacts(frames, window, Hs):
         if hit is None:
             continue
         kind = contact_kind(frames[f]["people"][hit[0]], pts[f], hit[1])
-        if kind:
+        if kind and leaves(pts, f, body(frames[f]["people"][hit[0]]["kp"])["torso"]):
             out.append({"fi": f, "k": hit[0], "t": frames[f]["t"], "kind": kind, "d": round(hit[1], 2), "ball": [round(v, 1) for v in pts[f][:2]]})
     return out
