@@ -8,6 +8,8 @@ sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from geom import Camera, Registration, apply_h
 from identity import MIN_FRAMES, Identity, feat, our_tracks, tracks
 from pose_actions import detect as pose_detect
+from ball_autolabel import not_shoes
+from touches import contacts
 
 ID_THR = 0.9
 HAND_FRAC = 0.108
@@ -15,6 +17,7 @@ COURT_W = 9.0
 LOOK_BACK = 30.0
 MIN_RALLY = 3.0
 SERVE_LEAD = 1.0
+BALL_SAME_S = 0.7
 LOCAL = 4
 
 
@@ -115,7 +118,18 @@ def jump_reach(cam, reg, seq, height, standing):
     return {"reach": round(best, 2), "jump": round(best - standing, 2) if standing else None, "X": round(stand[1][0], 2), "Y": round(Y, 2)}
 
 
-def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, out_path):
+def load_balls(path):
+    out = {}
+    if path:
+        with open(path) as fh:
+            for line in fh:
+                r = json.loads(line)
+                out[r["t"]] = r["balls"]
+    return out
+
+
+def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, out_path, balls_path=None):
+    balls = load_balls(balls_path)
     cam = Camera(cam_path)
     reg = Registration(regs_path)
     players = json.load(open(players_path))
@@ -185,6 +199,18 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
         for n, tr in enumerate(all_tr):
             for e in pose_detect(frames, tr, lambda f, tr=tr: ground_near(tr, f), ref_y):
                 cands.append({**e, "tr": n})
+        window = [not_shoes(balls.get(fr["t"], fr["balls"]), fr["people"]) for fr in frames]
+        for c in contacts(frames, window, [reg.at(fr["t"]) for fr in frames]):
+            n = track_of.get((c["fi"], c["k"]))
+            if n is None:
+                continue
+            typ = c["kind"]
+            if any(e["tr"] == n and abs(e["t"] - c["t"]) < BALL_SAME_S and (e["type"] == typ or e["type"] in ("spike", "block")) for e in cands):
+                continue
+            g = ground_near(all_tr[n], c["fi"])
+            if g is None:
+                continue
+            cands.append({"fi": c["fi"], "k": c["k"], "t": c["t"], "type": typ, "n": 0, "X": g[0], "Y": g[1], "tr": n, "ball": c["ball"]})
         evs = []
         for c in cands:
             person = frames[c["fi"]]["people"][c["k"]]
@@ -195,7 +221,7 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
                 if near and ident.owner(np.mean(near, axis=0)) != who:
                     who = None
             typ = c["type"]
-            ev = {"t": c["t"], "type": typ, "frames": c["n"], "player": who, "team": team, "box": [round(v) for v in person["b"]], "X": round(c["X"], 2), "Y": round(c["Y"], 2)}
+            ev = {"t": c["t"], "type": typ, "frames": c["n"], "by": "balón" if "ball" in c else "pose", "player": who, "team": team, "box": [round(v) for v in person["b"]], "X": round(c["X"], 2), "Y": round(c["Y"], 2)}
             if who and typ in ("spike", "block"):
                 pl = players[who]
                 jr = jump_reach(cam, reg, track_person(scan, c["t"], person["b"], c["t"] - 0.9, c["t"] + 0.5), pl["estatura_m"], pl.get("alcance_parado_m"))
@@ -203,6 +229,14 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
                     ev.update(jr)
             evs.append(ev)
         evs.sort(key=lambda x: x["t"])
+        served_by = next((e["team"] for e in evs if e["type"] == "serve"), None)
+        rally_started = False
+        for e in evs:
+            if e["type"] == "dig":
+                first = not rally_started and (served_by is None or e["team"] != served_by)
+                e["type"] = "reception" if first else "defense"
+            if e["type"] != "serve":
+                rally_started = True
         serve = next((e for e in evs if e["type"] == "serve" and e["t"] <= p["t_score"] - MIN_RALLY), None)
         t0 = round(serve["t"] - SERVE_LEAD, 2) if serve else p["t0"]
         evs = [e for e in evs if e["t"] >= t0]

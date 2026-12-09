@@ -12,9 +12,9 @@ Probado de punta a punta sobre un partido real de pista cubierta (25 min, una c�
 | Identidad de los jugadores seguidos | **Fiable cuando asigna** | Hojas de revisión: todas las acciones asignadas eran del jugador correcto; se queda sin asignar cuando duda |
 | Remate y bloqueo | **Precisos, recall bajo** | 12 de 12 correctos en la hoja; se escapan los que no se ven bien (de espaldas, tapados, sin tobillos visibles) |
 | Colocación y saque | **Pocos datos** | Reglas activas, apenas aparecen en los jugadores seguidos (no colocan) |
-| Recepción y defensa | **No se detectan** | La pose de antebrazos no se distingue de la posición de espera sin ver el balón |
+| Recepción y defensa | **Muy pocas, fiables** | Por el balón: donde deja de bajar y vuelve a subir junto a unos antebrazos juntos. Salen 3 en el partido porque el balón solo se ve en vuelo en ~1 de cada 4 fotogramas |
 | Salto y alcance | **Estimado** | ±5 cm en la prueba detallada de abajo; en el partido completo, contra el alcance de pie configurado |
-| Balón en todo el partido | **Insuficiente** | YOLO COCO lo ve en ~13 % de los fotogramas en vuelo; hace falta un detector propio |
+| Balón en todo el partido | **Insuficiente, mejorando** | Siguiendo tramos de vuelo: 16,6 % de los fotogramas de juego con YOLO COCO y 23,1 % con el detector propio autoetiquetado; todavía no lo usa el motor |
 
 ## Pendiente
 

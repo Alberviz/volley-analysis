@@ -217,7 +217,7 @@ export function mountVideo(model, state) {
     const seq = p.events.length
       ? '<ol class="seq">' + p.events.map((e, k) => {
         const w = who(e);
-        return '<li data-k="' + k + '" class="' + (w.them ? 'them' : '') + '" title="Pose sostenida ' + plural(e.frames ?? 0, 'fotograma', 'fotogramas') + '"><span class="bar" style="--c:' + w.color + '"></span><span class="n">' + actionName(e.type) + '<small>' + esc(w.label) + '</small></span><span class="m">+' + num(e.t - p.t0, 1) + ' s</span></li>';
+        return '<li data-k="' + k + '" class="' + (w.them ? 'them' : '') + '" title="' + (e.by === 'balón' ? 'Contacto visto en la trayectoria del balón' : 'Pose sostenida ' + plural(e.frames ?? 0, 'fotograma', 'fotogramas')) + '"><span class="bar" style="--c:' + w.color + '"></span><span class="n">' + actionName(e.type) + '<small>' + esc(w.label) + '</small></span><span class="m">+' + num(e.t - p.t0, 1) + ' s</span></li>';
       }).join('') + '</ol><p class="note" style="margin-top:10px">El equipo sale del lado de la red; el jugador, del color de su ropa.</p>'
       : '<p>El detector de acciones no encontró nada en este punto.</p>';
     const jr = measured.length
@@ -225,7 +225,7 @@ export function mountVideo(model, state) {
       : '<p>Sin medida en este punto. Se mide en remates y bloqueos de ' + esc(listJoin(model.players.map((x) => x.nombre))) + ' cuando la pose deja ver manos, codos y tobillos.</p>';
     const how = '<p>El punto va de ' + clock(p.t0) + ' a ' + clock(p.t1) + ' del vídeo. ' + (p.start === 'saque' ? 'Empieza un segundo antes del saque y acaba con el cambio de marcador.' : 'No se ha visto el saque: son los ' + num(p.t1 - p.t0, 0) + ' s anteriores al cambio de marcador, una ventana aproximada.') + '</p>' +
       (p.inferred ? '<p>El tanteo de este punto se ha deducido: el marcador del vídeo no lo mostró con claridad.</p>' : '') +
-      '<p>Las acciones salen de la pose: brazo arriba en el aire cerca de la red (remate), los dos brazos arriba en salto junto a la red (bloqueo), manos altas juntas (colocación) y brazo arriba en el fondo de la pista (saque). Recepciones y defensas todavía no se detectan. El jugador sale del color de su ropa y del seguimiento; el equipo, del lado de la red.</p>';
+      '<p>Las acciones salen de la pose: brazo arriba en el aire cerca de la red (remate), los dos brazos arriba en salto junto a la red (bloqueo), manos altas juntas (colocación) y brazo arriba en el fondo de la pista (saque). Recepciones y defensas salen del balón: el punto donde deja de bajar y vuelve a subir, junto a los antebrazos o las manos de alguien; si es el primer toque tras el saque es una recepción; si no, una defensa. El balón solo se ve en vuelo en parte de cada punto, así que faltan muchas. El jugador sale del color de su ropa y del seguimiento; el equipo, del lado de la red.</p>';
     aside.innerHTML =
       '<div class="ph"><h2>Punto ' + p.id + '</h2><span class="sc">' + p.home + '–' + p.away + '</span><span class="set">Set ' + p.set + '</span></div>' +
       '<p class="ps ' + (p.won ? 'w' : 'l') + '">' + (p.won ? 'Punto ganado' : 'Punto perdido') + (p.inferred ? '<span class="flag">tanteo deducido</span>' : '') + '</p>' +

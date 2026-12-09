@@ -14,8 +14,9 @@ Todos los pasos leen el vídeo con `engine/video_io.py` ([ADR 0003](adr/0003-lec
 | 4. Marcador | `scoreboard2.py` | vídeo + cajas de los dígitos por set → `score2.json` | ~1 min CPU |
 | 5. Revisión del marcador | `score_sheet.py` | hoja con el marcador tras cada cambio → correcciones en `score_fix.json` (duplicados y puntos perdidos) | 1 imagen por set |
 | 6. Puntos | `build_points.py` | marcador corregido → `points.json` (ventana de 16 s antes del cambio de marcador, ganador, tanteo) | instantáneo |
-| 7. Partido | `build_match.py points scan regs cam players meta salida` | todo lo anterior → `match.json` (ver abajo) | ~1 min CPU |
-| 8. App | `server.py carpeta [puerto]` | `match.json` + vídeo → `http://127.0.0.1:8770`; ver [04-app.md](04-app.md) | — |
+| 7. Balón propio (opcional) | `ball_pass.py vídeo points.json models/ball_auto_yolo11s.pt balls.jsonl` | detecciones de balón con el detector propio en cada punto (ver abajo) | ~5 min GPU; reanudable |
+| 8. Partido | `build_match.py points scan regs cam players meta salida [balls.jsonl]` | todo lo anterior → `match.json` (ver abajo) | ~1 min CPU |
+| 9. App | `server.py carpeta [puerto]` | `match.json` + vídeo → `http://127.0.0.1:8770`; ver [04-app.md](04-app.md) | — |
 
 `whistles.py` (silbatos por el tono de 2,5–4,8 kHz) queda como herramienta: los silbatos existen pero no siempre se detectan los dos (saque y final), así que no delimitan los puntos.
 
@@ -37,8 +38,9 @@ Análisis fino de un punto concreto (trayectoria 3D del balón, colocación, vel
 
    «Arriba» es muñeca por encima de la cabeza y codo por encima del hombro; «en el aire», los tobillos subidos al menos 0,3 veces el torso respecto a la mediana de ±1 s, medidos en la imagen de referencia para no confundir un movimiento de cámara con un salto. La posición en el campo es la mediana de los pies de ±8 fotogramas; el equipo, el lado de la red donde pasa la mayor parte de la pista. Precisión medida en una hoja de revisión de 12 acciones de los jugadores seguidos: 12 de 12 correctas en tipo y en jugador. El recall es bajo a propósito (unas 6–7 acciones por jugador en ~30 puntos): se prefiere no inventar.
 5. **Inicio del punto por el saque**: se analizan hasta 30 s antes del cambio de marcador (sin pisar el punto anterior) y el punto empieza 1 s antes del primer saque detectado que deje al menos 3 s de jugada (`start: "saque"`). Si no se ve ningún saque, se queda la ventana fija de 16 s (`start: "fijo"`). El umbral del saque es 7,3 m y no la línea de fondo (9 m) porque en el campo cercano el sacador queda con los pies fuera del encuadre y su posición se estima en el borde inferior de la imagen (~7,8 m).
-6. **Salto y alcance** de los remates y bloqueos de los jugadores seguidos: yemas contra el plano del jugador, menos su alcance de pie.
-7. **Punto**: ganado o no, jugadores seguidos que tocan (`players`), jugadores vistos en pista (`seen`), quién cierra el punto (`closer`: el autor del último remate, bloqueo o saque de un punto ganado) y nivel de highlight (3 cierra un jugador seguido, 2 remata o bloquea, 1 toca).
+6. **Recepciones y defensas por el balón** (`touches.py`): con las detecciones de balón (las de `balls.jsonl` si se pasan, si no las del escaneo), sin zapatillas ni objetos estáticos, se buscan los tramos de vuelo y los puntos donde el balón deja de bajar y vuelve a subir. Si en ese instante hay alguien con los antebrazos juntos y el balón a menos de 0,8 torsos de sus manos, por debajo de los hombros, es un toque de antebrazos: es la **recepción** si es el primer toque del punto tras el saque (y no del equipo que sacó) y si no, **defensa** (`"by": "balón"`). Se probó también sacar colocaciones así, pero los bloqueos junto a la red se confundían con colocaciones y se quitó. Con el balón visible en vuelo en ~1 de cada 4 fotogramas de juego salen pocas (3 en el partido de prueba), pero las revisadas eran reales.
+7. **Salto y alcance** de los remates y bloqueos de los jugadores seguidos: yemas contra el plano del jugador, menos su alcance de pie.
+8. **Punto**: ganado o no, jugadores seguidos que tocan (`players`), jugadores vistos en pista (`seen`), quién cierra el punto (`closer`: el autor del último remate, bloqueo o saque de un punto ganado) y nivel de highlight (3 cierra un jugador seguido, 2 remata o bloquea, 1 toca).
 
 ## Formato de `match.json`
 
@@ -50,12 +52,30 @@ Análisis fino de un punto concreto (trayectoria 3D del balón, colocación, vel
   "points": [{
     "id": 1, "set": 1, "t_score": 846.5, "t0": 830.5, "t1": 847.5, "winner": "away", "home": 0, "away": 1, "inferred": false,
     "start": "saque", "won": false, "players": ["ana"], "seen": ["ana"], "closer": null, "highlight": {"level": 2},
-    "events": [{"t": 837.8, "type": "spike", "frames": 4, "player": "ana", "team": "us", "box": [1120, 337, 1228, 540], "X": 1.2, "Y": 3.6, "reach": 2.95, "jump": 0.7}]
+    "events": [{"t": 837.8, "type": "spike", "frames": 4, "by": "pose", "player": "ana", "team": "us", "box": [1120, 337, 1228, 540], "X": 1.2, "Y": 3.6, "reach": 2.95, "jump": 0.7}]
   }]
 }
 ```
 
 Los tiempos son segundos del vídeo; `X` (a lo largo de la red) e `Y` (hacia el fondo, positivo en el campo de la cámara) son metros sobre el campo con origen en el centro de la red; `box` son píxeles del fotograma en ese instante.
+
+## Detector de balón propio (experimental)
+
+`ball_autolabel.py vídeo scan.jsonl match.json carpeta [primer-punto-de-validación] [paso]` crea un dataset YOLO a partir del propio partido, sin etiquetar a mano:
+
+1. Las detecciones de balón del escaneo (YOLO COCO) se enlazan en tramos dentro de cada punto; las que no se mueven (cesto de balones, logotipo del poste) se descartan y su zona se difumina en la imagen, para no enseñar al modelo que un balón quieto es fondo.
+2. Los huecos de hasta 3 fotogramas de cada tramo se rellenan con la trayectoria.
+3. Se guardan solo los fotogramas con algún balón etiquetado (los puntos a partir del 40 quedan para validar).
+
+Las zapatillas de colores vivos que se mueven entran como «balón» en el dataset y el modelo también las aprende: se quitan después, al usar sus detecciones (`ball_autolabel.not_shoes`: lo que cae en los tobillos de alguien), igual que los objetos estáticos, que se miden en coordenadas de la imagen de referencia para que un movimiento de cámara no los haga parecer en movimiento.
+
+Con ese dataset se ajustó YOLO11s a 1280 px (25 épocas, ~50 min en una RTX 4050; pesos en `models/ball_auto_yolo11s.pt`, fuera de git). Medido en 22 puntos que no se usaron para entrenar, contando solo tramos de vuelo (5 detecciones seguidas que encajan en una parábola con la gravedad hacia abajo): el balón en vuelo se sigue en el **23,1 %** de los fotogramas de juego frente al **16,6 %** del detector COCO, y en una hoja de 18 detecciones que el COCO no tenía, 16 eran el balón.
+
+Lecciones del experimento:
+
+- Quitar ya al etiquetar las zapatillas y los objetos estáticos medidos en la imagen de referencia dio un modelo mucho peor (1–7 % de fotogramas con el balón en vuelo frente al 23 %). No está claro por qué; la receta buena es la de arriba.
+- Etiquetar solo los tramos de vuelo perfectos deja tan pocos positivos (y tantos balones sin etiquetar) que el modelo aprende a no detectar casi nada.
+- La medida que sirve es `ball_eval.py`: fracción de fotogramas de juego con el balón en un tramo de vuelo (5 detecciones seguidas que encajan en una parábola con la gravedad hacia abajo), sin zapatillas ni objetos estáticos, comparada con el detector COCO en puntos que no se usaron para entrenar. El mAP contra las propias etiquetas no dice nada, porque las etiquetas están incompletas.
 
 ## Revisión barata con imágenes
 
