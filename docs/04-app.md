@@ -8,6 +8,8 @@
 | `/api/match` | `match.json` |
 | `/api/video` | El vídeo, con peticiones por rangos para poder saltar |
 
+Para trabajar en la app sin un partido real, `python3 scripts/demo.py demo` genera en `demo/` (ignorada por git) un `match.json` inventado con la misma forma que el del motor, `players.json` copiado de `players.example.json` y un vídeo de ejemplo con el número de punto y el tanteo en pantalla, de modo que se ve si la app salta al sitio correcto. El partido es siempre el mismo (semilla fija) y `tests/test_demo.py` comprueba que es coherente (tanteos, saque, tiempos).
+
 El estado (vista, modo y punto) vive en la URL (`#vista=video&modo=points&punto=22`): recargar o compartir el enlace vuelve al mismo sitio.
 
 ## Vista Vídeo

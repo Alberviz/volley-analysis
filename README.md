@@ -33,6 +33,15 @@ El análisis paso a paso está en [docs/03-motor.md](docs/03-motor.md). Con la c
 .venv/bin/python engine/server.py work 8770   # http://127.0.0.1:8770
 ```
 
+### Probar la app sin un partido
+
+`scripts/demo.py` inventa un partido completo (61 puntos con acciones, saltos y dos jugadoras de `players.example.json`) y un vídeo de ejemplo que solo muestra el número de punto y el tanteo. Basta con Python y ffmpeg, sin GPU ni modelos:
+
+```bash
+python3 scripts/demo.py demo
+python3 engine/server.py demo 8771   # http://127.0.0.1:8771
+```
+
 ## Documentación
 
 | Documento | Contenido |

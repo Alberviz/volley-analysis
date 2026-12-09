@@ -1,6 +1,7 @@
 .venv/
 work/
 projects/
+demo/
 models/*.pt
 *.pt
 third_party/

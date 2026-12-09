@@ -11,7 +11,7 @@ Gracias por querer mejorar Volley Analysis. El proyecto es pequeño y las reglas
 
 - **Sin comentarios explicativos en el código.** Si algo necesita explicación, va a la documentación, que se actualiza en el mismo cambio. Los tests fallan si aparece uno (`tests/test_no_comments.py`).
 - **Arregla la causa, no el síntoma.** Nada de reintentos, esperas o umbrales mágicos para tapar un fallo que no se entiende.
-- **Tests**: `pytest` (los ejecuta la CI en cada push). Las reglas deterministas del motor (lectura del vídeo, poses, seguimiento, coordenadas del campo) llevan test; si cambias una, cambia o añade su test.
+- **Tests**: `pytest` (los ejecuta la CI en cada push). Las reglas deterministas del motor (lectura del vídeo, poses, seguimiento, coordenadas del campo) llevan test; si cambias una, cambia o añade su test. Para la app no hace falta un partido: `python3 scripts/demo.py demo` crea uno inventado (ver [docs/04-app.md](docs/04-app.md)); si cambias la forma de `match.json`, cámbiala también en `scripts/demo.py`.
 - **Demuestra que funciona**: para el motor, una hoja de `engine/review_sheet.py` sobre puntos conocidos con la precisión medida; para la app, capturas de la vista afectada.
 - **Nunca subas datos reales**: ni vídeos, ni fotogramas, ni nombres o colores de jugadores reales. Usa datos ficticios como `players.example.json`.
 
