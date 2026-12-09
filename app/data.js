@@ -131,7 +131,7 @@ export function mountData(model, state, go) {
       const z = [4, 3, 2].sort((a, b) => zs.filter((v) => v === b).length - zs.filter((v) => v === a).length)[0];
       return esc(pl.nombre) + ' zona ' + z;
     }).filter(Boolean);
-    const X = 6.6, Y = 6.2;
+    const X = 6.6, Y = 5.2;
     const dots = evs.map(({ e, p, x, y }) => {
       const c = model.byPlayer[e.player].color;
       const cx = Math.max(-X + 0.3, Math.min(X - 0.3, x)).toFixed(2), cy = Math.min(Y - 0.3, y).toFixed(2);
