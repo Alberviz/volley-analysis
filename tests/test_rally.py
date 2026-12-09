@@ -1,4 +1,4 @@
-from build_match import rally, serve_has_ball, serving_team
+from build_match import rally, serve_has_ball, serving_team, court_sides
 from pose_actions import double_blocks, facing_blocks
 
 
@@ -73,3 +73,9 @@ def test_the_team_that_won_the_previous_point_serves():
     assert serving_team(prev, {"set": 2, "home": 0, "away": 1}, None) is None
     assert serving_team(prev, {"set": 2, "home": 0, "away": 1}, {"team": "them"}) == "them"
     assert serving_team(prev, {"set": 1, "home": 4, "away": 3}, None) is None
+
+
+def test_teams_swap_court_every_set():
+    assert court_sides({1: -1}, {1, 2, 3}) == {1: -1, 2: 1, 3: -1}
+    assert court_sides({2: 1, 3: 1}, {1, 2, 3}) == {1: -1, 2: 1, 3: 1}
+    assert court_sides({}, {1, 2}) == {1: 1, 2: -1}

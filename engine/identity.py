@@ -53,6 +53,9 @@ def our_tracks(frames, on_our_side):
 
 class Identity:
     def __init__(self, players, feats, seed=1):
+        self.player_of, self.firma = {}, {}
+        if not players:
+            return
         X = np.asarray(feats)
         firmas = np.array([np.r_[pl["firma"]["torso"], SHORTS_W * np.asarray(pl["firma"]["shorts"])] for pl in players.values()])
         init = np.vstack([firmas, X[np.random.default_rng(seed).choice(len(X), K - len(firmas), replace=False)]])
@@ -60,7 +63,6 @@ class Identity:
         cost = np.linalg.norm(firmas[:, None] - self.C[None], axis=2)
         rows, cols = linear_sum_assignment(cost)
         seed = {str(pid): c for pid, c in zip(np.array(list(players))[rows], cols)}
-        self.player_of = {}
         for c in range(K):
             pid, d = min(((pid, np.linalg.norm(self.C[c] - self.C[s])) for pid, s in seed.items()), key=lambda x: x[1])
             if d < SAME_PLAYER:
@@ -68,9 +70,13 @@ class Identity:
         self.firma = {str(pid): self.C[c].round(3).tolist() for pid, c in zip(np.array(list(players))[rows], cols)}
 
     def owner(self, f):
+        if not self.player_of:
+            return None
         return self.player_of.get(int(np.argmin(np.linalg.norm(self.C - f, axis=1))))
 
     def assign(self, trs):
+        if not self.player_of:
+            return {}
         cand = []
         for tr, f, _ in trs:
             d = np.linalg.norm(self.C - f, axis=1)

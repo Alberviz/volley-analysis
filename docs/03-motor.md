@@ -26,7 +26,7 @@ Análisis fino de un punto concreto (trayectoria 3D del balón, colocación, vel
 
 ## Qué hace `build_match.py`
 
-1. **Lado de cada equipo por set**: dónde están los jugadores seguidos según su firma inicial.
+1. **Lado de cada equipo por set**: dónde están los jugadores seguidos según su firma inicial. Un set sin jugadores reconocidos toma el lado contrario al del set anterior (los equipos cambian de campo en cada set); sin ningún jugador seguido, vuestro equipo empieza en el campo cercano del set 1 y lo indica `our_side`.
 2. **Seguimiento**: en cada punto, las personas se enlazan entre fotogramas por solapamiento de cajas (`identity.tracks`).
 3. **Identidad** ([ADR 0004](adr/0004-identidad-por-seguimiento.md)): con el color medio de cada pista de nuestro lado se aprenden 8 grupos de color (k-medias sembrado con las firmas de `players.json`); los grupos a menos de 0,33 se funden, porque una misma persona se reparte entre dos grupos según la postura. Cada jugador se queda con el grupo de su firma; una pista es suya si su grupo más cercano es el suyo, y si dos pistas simultáneas compiten, gana la más cercana. En el instante de cada acción se comprueba el color de ±4 fotogramas de esa pista, para no heredar una identidad tras un cruce de jugadores.
 4. **Acciones por pose** (`pose_actions.py`), sostenidas al menos 2 fotogramas a 15 fps y solo con el torso erguido:

@@ -31,6 +31,13 @@ def iou(a, b):
     return inter / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter + 1e-6)
 
 
+def court_sides(known, sets):
+    if not known:
+        known = {min(sets): 1}
+    s0 = min(known)
+    return {s: known.get(s, known[s0] * (-1) ** (s - s0)) for s in sets}
+
+
 def serving_team(prev, p, serve):
     if prev and prev["set"] == p["set"] and prev["home"] + prev["away"] == p["home"] + p["away"] - 1:
         return "us" if prev["won"] else "them"
@@ -187,7 +194,7 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
                 g = ground_of(cam, H, fr["people"][k])
                 if g and abs(g[1]) < 10:
                     sides.setdefault(p["set"], []).append(np.sign(g[1]))
-    our_sign = {s: (1 if np.mean(v) >= 0 else -1) for s, v in sides.items()}
+    our_sign = court_sides({s: (1 if np.mean(v) >= 0 else -1) for s, v in sides.items()}, {p["set"] for p in points})
 
     def side_of(fr, q):
         H = reg.at(fr["t"])
@@ -199,7 +206,7 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
     for p in points:
         frames = scan.window(max(prev_end, p["t_score"] - LOOK_BACK), p["t1"])
         prev_end = p["t_score"]
-        mine = our_sign.get(p["set"], 1)
+        mine = our_sign[p["set"]]
 
         def ours(tr, frames=frames, mine=mine):
             s = [side_of(frames[f], frames[f]["people"][k]) for f, k in tr[::4]]
@@ -213,7 +220,7 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
         frames, trs = per_point[p["id"]]
         ids = ident.assign(trs)
         ft = [f["t"] for f in frames]
-        mine = our_sign.get(p["set"], 1)
+        mine = our_sign[p["set"]]
         all_tr = [tr for tr in tracks(frames) if len(tr) >= 4]
         track_of = {fk: n for n, tr in enumerate(all_tr) for fk in tr}
         tr_side = []
