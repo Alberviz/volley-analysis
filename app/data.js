@@ -134,8 +134,8 @@ export function mountData(model, state, go) {
         return '<li data-go="' + p.id + '"><i class="dot" style="--c:' + pl.color + '"></i><span class="n">' + (e ? actionName(e.type) : 'Ataque') + ' de ' + esc(pl.nombre) + '</span><span class="m">Set ' + p.set + ' · ' + p.home + '–' + p.away + '</span></li>';
       }).join('') + '</ol>'
       : '<p>Ningún punto ganado con un ataque final atribuido a ellos.</p>';
-    const rel = '<p><b>Fiable:</b> el tanteo de cada punto (lectura del marcador del vídeo, revisada a mano por set).</p>' +
-      '<p><b>Aproximado:</b> las acciones (modelo de visión y reglas de pose), quién las hace (color de la ropa y seguimiento) y la ventana de cada punto.</p>' +
+    const rel = '<p><b>Fiable:</b> el tanteo de cada punto (lectura del marcador del vídeo, revisada a mano por set) y quién saca, que sale del tanteo.</p>' +
+      '<p><b>Aproximado:</b> las acciones (reglas sobre la pose de cada jugador), quién las hace (color de la ropa y seguimiento) y el inicio de cada punto (por el saque o por el momento en que los jugadores dejan de esperarlo). Recepciones y defensas solo aparecen cuando se ve el balón, así que hay muchas menos de las reales.</p>' +
       '<p><b>Estimado:</b> alcances y saltos, medidos con una sola cámara calibrada con las líneas del campo.</p>';
     const acc = (k, title, peek, body, open) => '<details name="dacc"' + (open ? ' open' : '') + '><summary>' + title + '<span class="peek">' + peek + '</span>' + CHEV + '</summary><div class="body">' + body + '</div></details>';
     return '<section class="card dacc">' +
