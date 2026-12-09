@@ -20,10 +20,6 @@ const state = {
   },
 };
 
-function fatal(title, body) {
-  $('main').innerHTML = '<div class="fatal"><h2>' + esc(title) + '</h2><p>' + body + '</p></div>';
-}
-
 function header(model) {
   const { meta } = model;
   const sets = meta.sets.map((s) => '<i class="' + (s.partial ? 'live' : '') + '" title="Set ' + s.n + (s.partial ? ', incompleto en el vídeo' : '') + '">' + s.home + '–' + s.away + '</i>').join('');
@@ -37,26 +33,20 @@ function setView(view, video, data, players) {
   $('v-video').hidden = view !== 'video';
   $('v-data').hidden = view !== 'data';
   $('v-players').hidden = view !== 'players';
-  if (view !== 'video') $('vid').pause();
+  if (view !== 'video' && video) $('vid').pause();
   if (view === 'data') data.show();
   if (view === 'players') players.show();
   state.save();
 }
 
 async function main() {
-  let match;
-  try {
-    const r = await fetch('/api/match');
-    if (!r.ok) throw new Error(r.status);
-    match = await r.json();
-  } catch {
-    fatal('No hay ningún partido analizado', 'Arranca el servidor con la carpeta del partido: <code>python engine/server.py &lt;carpeta&gt;</code>. Dentro tiene que estar <code>match.json</code>.');
-    return;
-  }
+  const r = await fetch('/api/match');
+  if (!r.ok) return unanalyzed();
+  const match = await r.json();
   const model = buildModel(match);
   header(model);
   const video = mountVideo(model, state);
-  const players = mountPlayers(state);
+  const players = mountPlayers(state, true);
   const data = mountData(model, state, (pointId, mode, view) => {
     if (view) return setView(view, video, data, players);
     setView('video', video, data, players);
@@ -65,6 +55,12 @@ async function main() {
   });
   $$('.tabs [data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view, video, data, players)));
   setView(state.view, video, data, players);
+}
+
+function unanalyzed() {
+  $$('.tabs [data-view="video"], .tabs [data-view="data"]').forEach((b) => (b.hidden = true));
+  $('match').innerHTML = '<span class="pending" title="Los pasos del análisis están en docs/03-motor.md">Partido sin analizar</span>';
+  setView('players', null, null, mountPlayers(state, false));
 }
 
 main();

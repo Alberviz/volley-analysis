@@ -35,6 +35,8 @@ La vista ocupa la pantalla sin scroll a partir de 1100 px de ancho (la vista Ví
 
 Paso 1 de la [configuración asistida](06-configuracion-asistida.md): elegir a quién sigue el análisis.
 
+Si la carpeta todavía no tiene `match.json`, la app abre directamente esta vista: la cabecera dice «Partido sin analizar», las pestañas Vídeo y Datos no aparecen y los jugadores guardados se aplican cuando se analiza el partido. El botón de recalcular solo aparece con un partido analizado y al menos un jugador.
+
 - La primera vez, «Preparar fotogramas» llama a `POST /api/setup`, que ejecuta `engine/setup_frames.py` en la carpeta del partido: 12 fotogramas (a mitad de 12 puntos si ya hay `match.json`; si no, repartidos por el vídeo) con las personas detectadas por pose y la firma de color de cada una (`setup/frames.json` y `setup/f00.jpg…`, unos segundos con GPU).
 - Fotograma grande con las personas como zonas pulsables y una tira con los 12 fotogramas debajo (← → cambian de fotograma). Se eligió un fotograma grande y no un mosaico de 12 porque en el mosaico las personas del campo lejano medían 20 px y no se podían pulsar con precisión.
 - Pulsar una persona abre la ficha en el panel: recorte de la persona, su ropa en palabras («Camiseta roja, pantalón negro»), nombre, rol, estatura, alcance de pie (si falta, se indica la estimación 1,33 × estatura) y color en la app. «¿Es también esta persona?» propone las tres personas más parecidas de otros fotogramas; cada sí añade una muestra y la firma pasa a ser la media de las muestras. Pulsar más personas en otros fotogramas también añade muestras; pulsar un recorte lo quita.
