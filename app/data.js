@@ -121,12 +121,41 @@ export function mountData(model, state, go) {
     return '<section class="card sets"><div class="cardhead"><h3>Set a set</h3><span class="hint">Por encima de la línea, vais por delante</span></div>' + html + '</section>';
   }
 
+  function zones() {
+    const zone = (x) => (x < -1.5 ? 4 : x > 1.5 ? 2 : 3);
+    const evs = model.points.flatMap((p) => p.events.filter((e) => e.player && e.X != null && e.Y != null && (e.type === 'spike' || e.type === 'block')).map((e) => ({ e, p, x: e.X * Math.sign(e.Y || 1), y: Math.abs(e.Y) })));
+    if (!evs.length) return { peek: 'Sin datos', body: '<p>Aparecerán cuando haya remates o bloqueos atribuidos a vuestros jugadores.</p>' };
+    const fav = model.players.map((pl) => {
+      const zs = evs.filter((v) => v.e.player === pl.id && v.e.type === 'spike').map((v) => zone(v.x));
+      if (!zs.length) return null;
+      const z = [4, 3, 2].sort((a, b) => zs.filter((v) => v === b).length - zs.filter((v) => v === a).length)[0];
+      return esc(pl.nombre) + ' zona ' + z;
+    }).filter(Boolean);
+    const X = 6.6, Y = 6.2;
+    const dots = evs.map(({ e, p, x, y }) => {
+      const c = model.byPlayer[e.player].color;
+      const cx = Math.max(-X + 0.3, Math.min(X - 0.3, x)).toFixed(2), cy = Math.min(Y - 0.3, y).toFixed(2);
+      return '<circle data-go="' + p.id + '" cx="' + cx + '" cy="' + cy + '" r="0.27" ' + (e.type === 'spike' ? 'fill="' + c + '"' : 'fill="none" stroke="' + c + '" stroke-width="0.12"') + '><title>' + actionName(e.type) + ' de ' + esc(model.byPlayer[e.player].nombre) + ' · punto ' + p.id + ' (' + p.home + '–' + p.away + ')</title></circle>';
+    }).join('');
+    const court = '<svg class="court" viewBox="' + -X + ' -1.1 ' + 2 * X + ' ' + (Y + 1.1) + '" role="img" aria-label="Campo propio visto desde arriba, red arriba">' +
+      '<defs><linearGradient id="cfade" x1="0" x2="0" y1="0" y2="1"><stop offset=".7" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' +
+      '<rect fill="url(#cfade)" x="-4.5" y="0" width="9" height="' + Y + '"/>' +
+      '<line class="ln" x1="-4.5" x2="-4.5" y1="0" y2="' + Y + '"/><line class="ln" x1="4.5" x2="4.5" y1="0" y2="' + Y + '"/>' +
+      '<line class="ln" x1="-4.5" x2="4.5" y1="3" y2="3"/><line class="net" x1="' + -X + '" x2="' + X + '" y1="0" y2="0"/>' +
+      [[-3, '4'], [0, '3'], [3, '2']].map(([x, z]) => '<text x="' + x + '" y="-0.45">Zona ' + z + '</text>').join('') + dots + '</svg>';
+    return {
+      peek: fav.join(' · ') || plural(evs.length, 'acción', 'acciones'),
+      body: court + '<p class="note">Dónde pisaba cada uno justo antes de saltar, con la red arriba. Relleno: remate · anillo: bloqueo.</p>',
+    };
+  }
+
   function accs(stats) {
     const meas = stats.flatMap((s, i) => s.measured.map((e) => [model.players[i], e])).sort((x, y) => y[1].reach - x[1].reach);
     const jr = meas.length
       ? '<table><thead><tr><th>Jugador</th><th>Acción</th><th>Alcance</th><th>Salto</th><th>Punto</th></tr></thead><tbody>' +
         meas.map(([pl, e]) => '<tr data-go="' + e.point.id + '"><td><i class="dot" style="--c:' + pl.color + '"></i>' + esc(pl.nombre) + '</td><td class="t">' + actionName(e.type) + '</td><td>' + num(e.reach, 2) + ' m</td><td>' + (e.jump != null ? Math.round(e.jump * 100) + ' cm' : '—') + '</td><td class="go">' + e.point.id + ' · ' + e.point.home + '–' + e.point.away + '</td></tr>').join('') + '</tbody></table>'
       : '<p>Aún no hay medidas. Se miden en remates y bloqueos cuando la pose deja ver manos, codos y tobillos.</p>';
+    const zn = zones();
     const closes = stats.flatMap((s, i) => s.closes.map((p) => [model.players[i], p])).sort((x, y) => x[1].id - y[1].id);
     const cl = closes.length
       ? '<ol class="plist">' + closes.map(([pl, p]) => {
@@ -140,6 +169,7 @@ export function mountData(model, state, go) {
     const acc = (k, title, peek, body, open) => '<details name="dacc"' + (open ? ' open' : '') + '><summary>' + title + '<span class="peek">' + peek + '</span>' + CHEV + '</summary><div class="body">' + body + '</div></details>';
     return '<section class="card dacc">' +
       acc('jr', 'Saltos y alcances', meas.length ? plural(meas.length, 'medida', 'medidas') : 'Sin medidas', jr, true) +
+      acc('zn', 'Desde dónde atacan', zn.peek, zn.body) +
       acc('cl', 'Puntos que cierran', closes.length ? plural(closes.length, 'punto', 'puntos') : 'Ninguno', cl) +
       acc('rel', 'Qué fiabilidad tienen estos datos', 'Marcador fiable', rel) +
       '</section>';

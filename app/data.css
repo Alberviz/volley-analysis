@@ -111,3 +111,10 @@
   html,body{overflow:auto}
   .dv{grid-template-columns:1fr;height:auto}
 }
+
+.court{display:block;width:100%;max-width:340px;margin:4px auto 10px}
+.court .ln{stroke:var(--line-2);stroke-width:.06}
+.court .net{stroke:var(--ink-2);stroke-width:.14}
+.court text{font:500 .42px var(--sans);fill:var(--ink-3);text-anchor:middle}
+.court circle{cursor:pointer}
+.court circle:hover{stroke:#fff;stroke-width:.1}
