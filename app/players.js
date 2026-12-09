@@ -191,7 +191,7 @@ export function mountPlayers(state, analyzed) {
       (rows ? '<ol class="plrows">' + rows + '</ol>' : '') +
       '<div class="foot">' + (analyzeError ? '<p class="err" role="alert">' + esc(analyzeError) + '</p>' : '') +
       (analyzed && rows ? '<button class="quiet line" id="panalyze"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Recalculando el partido…' : 'Recalcular el partido con estos jugadores') + '</button>' +
-        '<p class="note">Se guardan en <code>players.json</code> de la carpeta del partido. Recalcular vuelve a asignar las acciones a cada jugador (unos 25 segundos).</p>'
+        '<p class="note">Se guardan en <code>players.json</code> de la carpeta del partido. Recalcular vuelve a asignar las acciones a cada jugador (unos 20 segundos).</p>'
         : '<p class="note">Se guardan en <code>players.json</code> de la carpeta del partido' + (analyzed ? '.' : ' y se aplican al analizarlo (pasos en <code>docs/03-motor.md</code>).') + '</p>') + '</div>';
   }
 

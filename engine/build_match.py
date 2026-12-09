@@ -215,15 +215,16 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
             s = [x for x in s if x is not None]
             return bool(s) and np.mean(np.array(s) == mine) > 0.5
 
-        per_point[p["id"]] = (frames, our_tracks(frames, ours))
-    ident = Identity(players, [f for _, trs in per_point.values() for _, f, n in trs if n >= MIN_FRAMES])
+        every = tracks(frames)
+        per_point[p["id"]] = (frames, every, our_tracks(frames, every, ours))
+    ident = Identity(players, [f for _, _, trs in per_point.values() for _, f, n in trs if n >= MIN_FRAMES])
     out_points = []
     for p in points:
-        frames, trs = per_point[p["id"]]
+        frames, every, trs = per_point[p["id"]]
         ids = ident.assign(trs)
         ft = [f["t"] for f in frames]
         mine = our_sign[p["set"]]
-        all_tr = [tr for tr in tracks(frames) if len(tr) >= 4]
+        all_tr = [tr for tr in every if len(tr) >= 4]
         track_of = {fk: n for n, tr in enumerate(all_tr) for fk in tr}
         tr_side = []
         for tr in all_tr:

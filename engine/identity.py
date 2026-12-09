@@ -42,9 +42,9 @@ def tracks(frames):
     return done + live
 
 
-def our_tracks(frames, on_our_side):
+def our_tracks(frames, trs, on_our_side):
     out = []
-    for tr in tracks(frames):
+    for tr in trs:
         fs = [feat(frames[f]["people"][k]) for f, k in tr if sum(frames[f]["people"][k]["torso"])]
         if len(fs) >= MIN_ASSIGN and on_our_side(tr):
             out.append((tr, np.mean(fs, axis=0), len(fs)))
