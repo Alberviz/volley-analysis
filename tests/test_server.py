@@ -1,6 +1,6 @@
 import pytest
 
-from server import valid_players
+from server import analyze_args, valid_players
 
 
 def player(**kw):
@@ -17,3 +17,15 @@ def test_a_complete_player_is_valid():
 def test_bad_players_are_rejected(players):
     with pytest.raises(ValueError):
         valid_players(players)
+
+
+def test_analyze_needs_every_input_and_uses_the_ball_pass_if_present(tmp_path):
+    for n in ("points.json", "scan.jsonl", "regs.jsonl", "cam_ref1318.json", "players.json"):
+        (tmp_path / n).write_text("{}")
+    args, missing = analyze_args(tmp_path)
+    assert missing == ["meta.json"]
+    (tmp_path / "meta.json").write_text("{}")
+    (tmp_path / "balls.jsonl").write_text("")
+    args, missing = analyze_args(tmp_path)
+    assert not missing
+    assert args[3] == "cam_ref1318.json" and args[-1] == "balls.jsonl"

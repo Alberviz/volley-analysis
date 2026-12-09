@@ -11,8 +11,8 @@ El vídeo no sale de tu ordenador: el análisis lo hace tu GPU con modelos abier
 ## Qué hace
 
 - **Puntos**: lee el marcador sobreimpreso y crea un punto por cada cambio, con ganador y tanteo.
-- **Acciones**: remate, bloqueo, colocación y saque a partir de la pose (YOLO11-pose) y la posición en el campo calibrado. Prefiere callar a inventar.
-- **Tus jugadores**: los sigue a lo largo de cada punto y los reconoce por la ropa; los demás quedan como «vuestro equipo» o «rival».
+- **Acciones**: remate, bloqueo, colocación y saque a partir de la pose (YOLO11-pose) y la posición en el campo calibrado; recepción y defensa cuando se ve el balón (detector propio entrenado con el mismo partido). Prefiere callar a inventar.
+- **Tus jugadores**: los eliges pulsando sobre ellos en la app; el análisis los sigue a lo largo de cada punto y los reconoce por la ropa. Los demás quedan sin nombre, de tu equipo o del rival.
 - **Saltos y alcances**: altura de las yemas en el contacto contra el plano del jugador, menos su alcance de pie.
 - **App**: vídeo con modos de reproducción (sin tiempos muertos, solo los toques de un jugador, highlights), panel del punto, vista de datos con la comparativa entre jugadores y el tanteo set a set, y vista para elegir a tus jugadores pulsando sobre ellos en fotogramas del partido.
 
@@ -24,7 +24,7 @@ Requisitos: Python 3.12, [uv](https://docs.astral.sh/uv/), ffmpeg y una GPU NVID
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python torch torchvision --index-url https://download.pytorch.org/whl/cu128
 uv pip install --python .venv/bin/python -e .
-cp players.example.json work/players.json   # edita nombres, alturas y colores de tus jugadores
+cp players.example.json work/players.json   # o elígelos después en la app, vista Jugadores
 ```
 
 El análisis paso a paso está en [docs/03-motor.md](docs/03-motor.md). Con la carpeta del partido lista, la app se abre con:

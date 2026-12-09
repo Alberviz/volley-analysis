@@ -20,7 +20,7 @@ function clothes(f) {
 
 export function mountPlayers(state) {
   const root = $('v-players');
-  let frames = null, players = {}, cur = 0, draft = null, built = false, busy = false;
+  let frames = null, players = {}, cur = 0, draft = null, built = false, busy = false, analyzeError = null;
   const imgs = [];
 
   const sameSample = (s, fi, b) => s.fi === fi && Math.abs(s.box[0] - b[0]) < 2 && Math.abs(s.box[1] - b[1]) < 2;
@@ -157,6 +157,23 @@ export function mountPlayers(state) {
     save({ ...players, [id]: p });
   }
 
+  async function analyze() {
+    busy = true;
+    analyzeError = null;
+    render();
+    try {
+      const r = await fetch('/api/analyze', { method: 'POST' });
+      const body = await r.json().catch(() => ({ error: 'Este servidor es de una versión anterior: reinícialo con python engine/server.py.' }));
+      if (!r.ok) throw new Error(body.error ?? 'Error ' + r.status);
+      location.reload();
+      return;
+    } catch (e) {
+      analyzeError = e.message;
+    }
+    busy = false;
+    render();
+  }
+
   function remove() {
     const next = { ...players };
     delete next[draft.id];
@@ -168,7 +185,9 @@ export function mountPlayers(state) {
     return '<div class="ph"><h2>Jugadores</h2></div>' +
       '<p class="lead">' + (rows ? 'Los que sigue el análisis. Pulsa una persona del fotograma para añadir otro.' : 'Pulsa en el fotograma a cada jugador que quieras seguir: la app aprende su ropa y le asigna sus acciones.') + '</p>' +
       (rows ? '<ol class="plrows">' + rows + '</ol>' : '') +
-      '<p class="note foot">Se guarda en <code>players.json</code> de la carpeta del partido y se aplica la próxima vez que se analice.</p>';
+      '<div class="foot">' + (analyzeError ? '<p class="err" role="alert">' + esc(analyzeError) + '</p>' : '') +
+      '<button class="quiet line" id="panalyze"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Recalculando el partido…' : 'Recalcular el partido con estos jugadores') + '</button>' +
+      '<p class="note">Se guardan en <code>players.json</code> de la carpeta del partido. Recalcular vuelve a asignar las acciones a cada jugador (alrededor de un minuto).</p></div>';
   }
 
   function formPanel() {
@@ -248,6 +267,7 @@ export function mountPlayers(state) {
       if (keep && $(keep)) { $(keep).focus(); if (pos != null) $(keep).setSelectionRange(pos, pos); }
     } else {
       aside.querySelectorAll('.plrows button').forEach((b) => b.addEventListener('click', () => edit(b.dataset.id)));
+      $('panalyze').addEventListener('click', analyze);
     }
     paintShot();
   }

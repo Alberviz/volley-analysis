@@ -43,6 +43,15 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if self.path == "/api/analyze":
+            args, missing = analyze_args(self.project)
+            if missing:
+                return self.send_json({"error": "Faltan en la carpeta del partido: " + ", ".join(missing)}, 409)
+            r = subprocess.run([sys.executable, str(ROOT / "engine" / "build_match.py"), *args], cwd=self.project, capture_output=True, text=True)
+            if r.returncode:
+                return self.send_json({"error": r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "build_match falló"}, 500)
+            (self.project / "match.json.tmp").replace(self.project / "match.json")
+            return self.send_json({"ok": True, "log": r.stdout.strip()})
         if self.path == "/api/setup":
             r = subprocess.run([sys.executable, str(ROOT / "engine" / "setup_frames.py"), ".", self.video_name()], cwd=self.project, capture_output=True, text=True)
             if r.returncode:
@@ -108,6 +117,14 @@ class Handler(SimpleHTTPRequestHandler):
                     left -= len(buf)
             except (BrokenPipeError, ConnectionResetError):
                 pass
+
+
+def analyze_args(project):
+    cams = sorted(p.name for p in project.glob("cam_ref*.json"))
+    need = ["points.json", "scan.jsonl", "regs.jsonl", cams[0] if len(cams) == 1 else "cam_ref*.json (uno)", "players.json", "meta.json"]
+    missing = [n for n in need if not (project / n).exists()]
+    args = need + ["match.json.tmp"] + (["balls.jsonl"] if (project / "balls.jsonl").exists() else [])
+    return args, missing
 
 
 def valid_players(players):
