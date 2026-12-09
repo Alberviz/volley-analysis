@@ -85,5 +85,4 @@
 @media (max-width:1100px){
   html,body{overflow:auto}
   .dv{grid-template-columns:1fr;height:auto}
-  .stage{grid-template-columns:1fr}
 }
