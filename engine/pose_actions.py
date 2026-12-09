@@ -11,6 +11,7 @@ SERVE_Y = 7.3
 SAME_ACTION_S = 0.8
 BLOCK_Y = 1.5
 DOUBLE_BLOCK_S = 0.5
+FACING_S = 0.35
 
 
 def _ang(a, b, c):
@@ -120,6 +121,14 @@ def detect(frames, track, ground, ref_y=None):
             continue
         kept.append(e)
     return kept
+
+
+def facing_blocks(events):
+    spikes = sorted((e for e in events if e["type"] == "spike"), key=lambda e: e["t"])
+    for e in spikes:
+        if abs(e["Y"]) < BLOCK_Y and any(o is not e and o["type"] == "spike" and o["team"] != e["team"] and 0 <= e["t"] - o["t"] <= FACING_S for o in spikes):
+            e["type"] = "block"
+    return events
 
 
 def double_blocks(events):

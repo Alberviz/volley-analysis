@@ -1,5 +1,5 @@
 from build_match import rally, serve_has_ball
-from pose_actions import double_blocks
+from pose_actions import double_blocks, facing_blocks
 
 
 def ev(t, typ, team="us", Y=0.5):
@@ -45,3 +45,14 @@ def test_a_point_never_starts_before_the_previous_one_ends():
     evs = [ev(20.5, "serve", Y=7.8), ev(23.0, "spike", "them")]
     t0, _, _ = rally(evs, 30.0, 14.0, not_before=21.0)
     assert t0 == 21.0
+
+
+def test_a_net_spike_just_after_the_rival_spike_is_their_block():
+    evs = [
+        {"t": 10.0, "type": "spike", "team": "us", "Y": 1.3},
+        {"t": 10.2, "type": "spike", "team": "them", "Y": -1.0},
+        {"t": 14.0, "type": "spike", "team": "them", "Y": -2.5},
+        {"t": 14.3, "type": "spike", "team": "us", "Y": 3.0},
+    ]
+    facing_blocks(evs)
+    assert [e["type"] for e in evs] == ["spike", "block", "spike", "spike"]

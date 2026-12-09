@@ -7,7 +7,7 @@ import numpy as np
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from geom import Camera, Registration, apply_h
 from identity import MIN_FRAMES, Identity, feat, our_tracks, tracks
-from pose_actions import detect as pose_detect, double_blocks
+from pose_actions import detect as pose_detect, double_blocks, facing_blocks
 from ball_autolabel import not_shoes
 from touches import contacts
 
@@ -259,6 +259,7 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
                     ev.update(jr)
             evs.append(ev)
         evs.sort(key=lambda x: x["t"])
+        facing_blocks(evs)
         double_blocks(evs)
         t0, serve, evs = rally(evs, p["t_score"], p["t0"], out_points[-1]["t1"] if out_points else 0.0)
         seen = sorted({pid for (f, _), pid in ids.items() if frames[f]["t"] >= t0})
