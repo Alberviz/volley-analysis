@@ -1,6 +1,6 @@
 import numpy as np
 
-STILL = 0.012
+STILL = (0.012, 0.015)
 STILL_S = 2.5
 SMOOTH = 7
 MIN_H = 120
@@ -22,11 +22,22 @@ def motion(a, b):
 def still_end(frames, t_end):
     fr = [f for f in frames if f["t"] < t_end]
     raw = [motion(fr[i - 1]["people"], fr[i]["people"]) for i in range(1, len(fr))]
-    ts = [f["t"] for f in fr[1:]]
-    end, run0 = None, None
+    sm = []
     for k in range(len(raw)):
         w = [v for v in raw[max(0, k - SMOOTH):k + SMOOTH + 1] if v is not None]
-        if w and np.mean(w) <= STILL:
+        sm.append(np.mean(w) if w else None)
+    ts = [f["t"] for f in fr[1:]]
+    for still in STILL:
+        end = last_still_end(sm, ts, still)
+        if end is not None:
+            return end
+    return None
+
+
+def last_still_end(sm, ts, still):
+    end, run0 = None, None
+    for k, v in enumerate(sm):
+        if v is not None and v <= still:
             if run0 is None:
                 run0 = ts[k]
         else:
