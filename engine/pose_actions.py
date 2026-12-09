@@ -6,6 +6,7 @@ LIFT = 0.3
 COURT_X = 6.0
 COURT_Y = 10.5
 UPRIGHT = 0.8
+SERVE_Y = 7.3
 SAME_ACTION_S = 0.8
 
 
@@ -58,7 +59,7 @@ def classify(pose, X, Y, air):
     if abs(X) > COURT_X or abs(Y) > COURT_Y:
         return None
     a = abs(Y)
-    if pose in ("one_up", "one_up_air", "both_up") and a > 8.3:
+    if pose in ("one_up", "one_up_air") and a > SERVE_Y:
         return "serve"
     if pose == "both_up" and a < 1.5 and air:
         return "block"

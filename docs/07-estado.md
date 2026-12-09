@@ -7,7 +7,7 @@ Probado de punta a punta sobre un partido real de pista cubierta (25 min, una c�
 | Pieza | Estado | Cómo se ha comprobado |
 |---|---|---|
 | Puntos, ganador y tanteo | **Fiable** | Marcador leído con plantillas y revisado en una hoja por set (`score_fix.json` corrige duplicados y huecos) |
-| Inicio y fin de cada punto | **Aproximado** | Ventana fija de 16 s antes del cambio de marcador; a veces incluye el final del punto anterior o corta un saque largo |
+| Inicio y fin de cada punto | **Aproximado** | El fin es el cambio de marcador. El inicio sale del saque cuando se ve (sobre todo saques desde el campo cercano a la cámara) y si no, de una ventana fija de 16 s |
 | Lectura del vídeo | **Exacta** | ffmpeg con rejilla fija ([ADR 0003](adr/0003-lectura-exacta-del-video.md)) |
 | Identidad de los jugadores seguidos | **Fiable cuando asigna** | Hojas de revisión: todas las acciones asignadas eran del jugador correcto; se queda sin asignar cuando duda |
 | Remate y bloqueo | **Precisos, recall bajo** | 12 de 12 correctos en la hoja; se escapan los que no se ven bien (de espaldas, tapados, sin tobillos visibles) |
@@ -19,7 +19,7 @@ Probado de punta a punta sobre un partido real de pista cubierta (25 min, una c�
 ## Pendiente
 
 - Detector de balón propio (autoetiquetado con los tramos balísticos buenos o dataset de VolleyVision) para detectar toques, recepciones y defensas.
-- Delimitar cada punto por el saque (pose de saque detrás de la línea de fondo + primer vuelo del balón) en vez de la ventana fija.
+- Ver los saques del campo lejano (personas pequeñas, registro menos preciso) para que todos los puntos empiecen en el saque.
 - Recalibración automática cuando el ancla ORB pierde la referencia (cambios grandes de encuadre).
 - Configuración asistida en la app ([06-configuracion-asistida.md](06-configuracion-asistida.md)).
 

@@ -14,17 +14,17 @@
 @starting-style{.track i{transform:scaleX(0)}}
 
 .h2h{padding:6px 4px 4px}
-.faces{display:grid;grid-template-columns:1fr 1fr;align-items:end;margin-bottom:18px}
+.faces{display:grid;grid-template-columns:1fr 1fr;align-items:end;margin-bottom:clamp(8px,2vh,18px)}
 .pl.r{text-align:right}
-.pname{font:700 46px/1 var(--cond);letter-spacing:-.01em;color:var(--c);padding:0;transition:filter .15s}
+.pname{font:700 clamp(34px,5.4vh,60px)/1 var(--cond);letter-spacing:-.01em;color:var(--c);padding:0;transition:filter .15s}
 .pname:hover{filter:brightness(1.2)}
 .pname:active{transform:scale(.98)}
 .pmeta{color:var(--ink-2);margin-top:6px;font-weight:500}
 .pseen{color:var(--ink-3);font-size:12.5px;margin-top:1px}
-.vrow{display:grid;grid-template-columns:1fr 160px 1fr;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+.vrow{display:grid;grid-template-columns:1fr 160px 1fr;align-items:center;padding:clamp(8px,1.6vh,16px) 0;border-top:1px solid var(--line)}
 .vrow .lab{text-align:center;color:var(--ink-2);font-size:13px}
 .side{display:flex;align-items:center;gap:14px}
-.side b{font:700 46px/1 var(--cond);letter-spacing:-.01em;white-space:nowrap}
+.side b{font:700 clamp(32px,5.4vh,60px)/1 var(--cond);letter-spacing:-.01em;white-space:nowrap}
 .side b small{font:500 14px var(--sans);color:var(--ink-3);margin-left:3px;letter-spacing:0}
 .side b.none{color:var(--ink-3);font-weight:600}
 .side > small{color:var(--ink-3);font-size:12px;white-space:nowrap;margin-left:-6px}

@@ -12,6 +12,9 @@ from pose_actions import detect as pose_detect
 ID_THR = 0.9
 HAND_FRAC = 0.108
 COURT_W = 9.0
+LOOK_BACK = 30.0
+MIN_RALLY = 3.0
+SERVE_LEAD = 1.0
 LOCAL = 4
 
 
@@ -137,8 +140,10 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
         return None if g is None or abs(g[1]) > 10 or abs(g[0]) > 6 else int(np.sign(g[1]))
 
     per_point = {}
+    prev_end = 0.0
     for p in points:
-        frames = scan.window(p["t0"], p["t1"])
+        frames = scan.window(max(prev_end, p["t_score"] - LOOK_BACK), p["t1"])
+        prev_end = p["t_score"]
         mine = our_sign.get(p["set"], 1)
 
         def ours(tr, frames=frames, mine=mine):
@@ -198,12 +203,16 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
                     ev.update(jr)
             evs.append(ev)
         evs.sort(key=lambda x: x["t"])
+        serve = next((e for e in evs if e["type"] == "serve" and e["t"] <= p["t_score"] - MIN_RALLY), None)
+        t0 = round(serve["t"] - SERVE_LEAD, 2) if serve else p["t0"]
+        evs = [e for e in evs if e["t"] >= t0]
+        seen = sorted({pid for (f, _), pid in ids.items() if frames[f]["t"] >= t0})
         won = p["winner"] == meta["us"]
         ours = [e for e in evs if e["player"]]
         last_attack = next((e for e in reversed(evs) if e["type"] in ("spike", "block", "serve")), None)
         closer = last_attack["player"] if won and last_attack else None
         level = 3 if closer else 2 if any(e["type"] in ("spike", "block") for e in ours) else 1 if ours else 0
-        out_points.append({**p, "won": won, "events": evs, "players": sorted({e["player"] for e in ours}), "seen": sorted(set(ids.values())), "closer": closer, "highlight": {"level": level}})
+        out_points.append({**p, "t0": t0, "start": "saque" if serve else "fijo", "won": won, "events": evs, "players": sorted({e["player"] for e in ours}), "seen": seen, "closer": closer, "highlight": {"level": level}})
     data = {"meta": meta, "players": {k: {kk: vv for kk, vv in v.items() if kk != "firma"} for k, v in players.items()}, "our_side": our_sign, "points": out_points}
     json.dump(data, open(out_path, "w"), ensure_ascii=False)
     print(len(out_points), "puntos; lados", our_sign)

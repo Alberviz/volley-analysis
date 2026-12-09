@@ -30,14 +30,15 @@ Análisis fino de un punto concreto (trayectoria 3D del balón, colocación, vel
 
    | Acción | Regla |
    |---|---|
-   | Saque | un brazo arriba y extendido, detrás de la línea de fondo (`|Y| > 8,3 m`) |
+   | Saque | un brazo arriba y extendido, en el fondo de la pista (`|Y| > 7,3 m`) |
    | Bloqueo | los dos brazos arriba y extendidos, en el aire, a menos de 1,5 m de la red |
    | Colocación | las dos manos altas y juntas, codos abiertos, a menos de 6 m de la red |
    | Remate | un brazo arriba y extendido, en el aire, a menos de 4,5 m de la red |
 
    «Arriba» es muñeca por encima de la cabeza y codo por encima del hombro; «en el aire», los tobillos subidos al menos 0,3 veces el torso respecto a la mediana de ±1 s, medidos en la imagen de referencia para no confundir un movimiento de cámara con un salto. La posición en el campo es la mediana de los pies de ±8 fotogramas; el equipo, el lado de la red donde pasa la mayor parte de la pista. Precisión medida en una hoja de revisión de 12 acciones de los jugadores seguidos: 12 de 12 correctas en tipo y en jugador. El recall es bajo a propósito (unas 6–7 acciones por jugador en ~30 puntos): se prefiere no inventar.
-5. **Salto y alcance** de los remates y bloqueos de los jugadores seguidos: yemas contra el plano del jugador, menos su alcance de pie.
-6. **Punto**: ganado o no, jugadores seguidos que tocan (`players`), jugadores vistos en pista (`seen`), quién cierra el punto (`closer`: el autor del último remate, bloqueo o saque de un punto ganado) y nivel de highlight (3 cierra un jugador seguido, 2 remata o bloquea, 1 toca).
+5. **Inicio del punto por el saque**: se analizan hasta 30 s antes del cambio de marcador (sin pisar el punto anterior) y el punto empieza 1 s antes del primer saque detectado que deje al menos 3 s de jugada (`start: "saque"`). Si no se ve ningún saque, se queda la ventana fija de 16 s (`start: "fijo"`). El umbral del saque es 7,3 m y no la línea de fondo (9 m) porque en el campo cercano el sacador queda con los pies fuera del encuadre y su posición se estima en el borde inferior de la imagen (~7,8 m).
+6. **Salto y alcance** de los remates y bloqueos de los jugadores seguidos: yemas contra el plano del jugador, menos su alcance de pie.
+7. **Punto**: ganado o no, jugadores seguidos que tocan (`players`), jugadores vistos en pista (`seen`), quién cierra el punto (`closer`: el autor del último remate, bloqueo o saque de un punto ganado) y nivel de highlight (3 cierra un jugador seguido, 2 remata o bloquea, 1 toca).
 
 ## Formato de `match.json`
 
@@ -48,7 +49,7 @@ Análisis fino de un punto concreto (trayectoria 3D del balón, colocación, vel
   "our_side": {"1": 1, "2": -1},
   "points": [{
     "id": 1, "set": 1, "t_score": 846.5, "t0": 830.5, "t1": 847.5, "winner": "away", "home": 0, "away": 1, "inferred": false,
-    "won": false, "players": ["ana"], "seen": ["ana"], "closer": null, "highlight": {"level": 2},
+    "start": "saque", "won": false, "players": ["ana"], "seen": ["ana"], "closer": null, "highlight": {"level": 2},
     "events": [{"t": 837.8, "type": "spike", "frames": 4, "player": "ana", "team": "us", "box": [1120, 337, 1228, 540], "X": 1.2, "Y": 3.6, "reach": 2.95, "jump": 0.7}]
   }]
 }

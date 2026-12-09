@@ -20,3 +20,7 @@ Todo el motor lee el vídeo con `engine/video_io.py`: ffmpeg con `-ss` antes de 
 ## Consecuencias
 
 Los tiempos de `scan.jsonl`, `regs.jsonl` y `match.json` son tiempos reales del vídeo, los mismos que usa el reproductor. Añadir un paso nuevo que lea el vídeo significa usar `video_io`; abrir el vídeo con `cv2.VideoCapture` no se acepta en revisión.
+
+## Corrección posterior (2026-12-09)
+
+El filtro `fps` de ffmpeg, con su redondeo por defecto (`near`), se queda con el último fotograma de origen que cae en cada tic de salida: a 15 fps sobre un vídeo de 60 fps devolvía siempre el fotograma siguiente al de la rejilla (1/60 s tarde). `video_io.frames` usa ahora `fps=<n>:round=up`, que entrega exactamente el fotograma `k / fps`. `tests/test_video_io.py` lo comprueba con un vídeo sintético que lleva el número de fotograma en el brillo. Los escaneos hechos antes de esta corrección van 17 ms tarde, un error despreciable frente a la duración de una acción.

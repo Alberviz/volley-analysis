@@ -9,3 +9,4 @@ mockup/media/*.jpg
 __pycache__/
 *.pyc
 .DS_Store
+runs/

@@ -22,7 +22,7 @@ def frames(video, t0, t1, fps, gray=False):
     k0 = math.ceil(t0 * fps - 1e-6)
     start = k0 / fps
     depth = 1 if gray else 3
-    cmd = ["ffmpeg", "-v", "error", "-ss", f"{start:.4f}", "-to", f"{t1:.4f}", "-i", video, "-vf", f"fps={fps}", "-f", "rawvideo", "-pix_fmt", "gray" if gray else "bgr24", "-"]
+    cmd = ["ffmpeg", "-v", "error", "-ss", f"{start:.4f}", "-to", f"{t1:.4f}", "-i", video, "-vf", f"fps={fps}:round=up", "-f", "rawvideo", "-pix_fmt", "gray" if gray else "bgr24", "-"]
     size = info["w"] * info["h"] * depth
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, bufsize=size * 2)
     i = 0
