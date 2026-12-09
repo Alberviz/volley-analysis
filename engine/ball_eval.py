@@ -10,11 +10,11 @@ from video_io import frames
 BATCH = 16
 
 
-def detect(model, video, t0, t1, conf):
+def detect(model, video, t0, t1, conf, imgsz=1280):
     out, buf = [], []
 
     def flush():
-        for r in model.predict(buf, imgsz=1280, conf=conf, device=0, verbose=False, half=True):
+        for r in model.predict(buf, imgsz=imgsz, conf=conf, device=0, verbose=False, half=True):
             out.append([b + [s] for b, s in zip(r.boxes.xyxy.tolist(), r.boxes.conf.tolist())])
         buf.clear()
 
@@ -32,17 +32,17 @@ def flight_frames(window, Hs):
     return {int(f) for tr in A.link(window, stat, Hs) for f in A.in_flight(tr)[:, 0]}
 
 
-def main(video, scan_path, regs_path, match_path, weights, first, last, conf=0.2):
+def main(video, scan_path, regs_path, match_path, weights, first, last, conf=0.2, imgsz=1280):
     model, reg = YOLO(weights), Registration(regs_path)
     scan, people = A.load_scan(scan_path)
     ts = sorted(scan)
-    first, last, conf = int(first), int(last), float(conf)
+    first, last, conf, imgsz = int(first), int(last), float(conf), int(imgsz)
     total = base = mine = 0
     for p in json.load(open(match_path))["points"]:
         if not first <= p["id"] <= last:
             continue
         times = [t for t in ts if p["t0"] <= t <= p["t1"]]
-        new = detect(model, video, times[0], times[-1] + 1e-3, conf)
+        new = detect(model, video, times[0], times[-1] + 1e-3, conf, imgsz)
         n = min(len(times), len(new))
         times = times[:n]
         Hs = [reg.at(t) for t in times]

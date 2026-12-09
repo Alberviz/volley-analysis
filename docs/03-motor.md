@@ -77,13 +77,14 @@ Los tiempos son segundos del vídeo; `X` (a lo largo de la red) e `Y` (hacia el 
 
 Las zapatillas de colores vivos que se mueven entran como «balón» en el dataset y el modelo también las aprende: se quitan después, al usar sus detecciones (`ball_autolabel.not_shoes`: lo que cae en los tobillos de alguien), igual que los objetos estáticos, que se miden en coordenadas de la imagen de referencia para que un movimiento de cámara no los haga parecer en movimiento.
 
-Con ese dataset se ajustó YOLO11s a 1280 px (25 épocas, ~50 min en una RTX 4050; pesos en `models/ball_auto_yolo11s.pt`, fuera de git). Medido en 22 puntos que no se usaron para entrenar, contando solo tramos de vuelo (5 detecciones seguidas que encajan en una parábola con la gravedad hacia abajo): el balón en vuelo se sigue en el **23,1 %** de los fotogramas de juego frente al **16,6 %** del detector COCO, y en una hoja de 18 detecciones que el COCO no tenía, 16 eran el balón.
+Con ese dataset se ajustó YOLO11s a 1280 px (25 épocas, ~50 min en una RTX 4050; pesos en `models/ball_auto_yolo11s.pt`, fuera de git). Medido en 22 puntos que no se usaron para entrenar, contando solo tramos de vuelo (5 detecciones seguidas que encajan en una parábola con la gravedad hacia abajo): el balón en vuelo se sigue en el **23,1 %** de los fotogramas de juego frente al **16,6 %** del detector COCO (31,4 % frente a 22,3 % desde que los puntos empiezan en el saque o en la quietud previa, con menos tiempo muerto en la ventana), y en una hoja de 18 detecciones que el COCO no tenía, 16 eran el balón.
 
 Lecciones del experimento:
 
 - Quitar ya al etiquetar las zapatillas y los objetos estáticos medidos en la imagen de referencia dio un modelo mucho peor (1–7 % de fotogramas con el balón en vuelo frente al 23 %). No está claro por qué; la receta buena es la de arriba.
 - Etiquetar solo los tramos de vuelo perfectos deja tan pocos positivos (y tantos balones sin etiquetar) que el modelo aprende a no detectar casi nada.
 - **Segundo ciclo de autoetiquetado** (las detecciones del propio modelo como maestro en lugar de las del COCO, misma receta y 25 épocas, ~100 min): 26,2 % de fotogramas con el balón en vuelo frente al 23,1 % del primero en los mismos puntos de validación. En la práctica apenas cambia los toques detectados (uno real nuevo, uno real perdido y uno dudoso), así que el motor sigue usando el primero; los pesos quedan en `models/ball_auto2_yolo11s.pt` (fuera de git) para cuando el detector de toques aproveche mejor el balón.
+- **Inferencia a 1920 px** (`ball_eval.py … conf imgsz`) con el modelo entrenado a 1280: 32,2 % frente a 31,4 % en los puntos 40–61 con los inicios de punto actuales (el COCO, 22,3 %). No compensa el coste.
 - La medida que sirve es `ball_eval.py`: fracción de fotogramas de juego con el balón en un tramo de vuelo (5 detecciones seguidas que encajan en una parábola con la gravedad hacia abajo), sin zapatillas ni objetos estáticos, comparada con el detector COCO en puntos que no se usaron para entrenar. El mAP contra las propias etiquetas no dice nada, porque las etiquetas están incompletas.
 
 ## Revisión barata con imágenes

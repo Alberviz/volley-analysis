@@ -15,7 +15,7 @@ Probado de punta a punta sobre un partido real de pista cubierta (25 min, una c�
 | Colocación y saque | **Pocos datos** | Reglas activas, apenas aparecen en los jugadores seguidos (no colocan) |
 | Recepción y defensa | **Muy pocas, fiables** | Por el balón: donde deja de bajar y vuelve a subir junto a unos antebrazos juntos. Salen 3 en el partido porque el balón solo se ve en vuelo en ~1 de cada 4 fotogramas |
 | Salto y alcance | **Estimado** | ±5 cm en la prueba detallada de abajo; en el partido completo, contra el alcance de pie configurado |
-| Balón en todo el partido | **Insuficiente, mejorando** | Siguiendo tramos de vuelo: 16,6 % de los fotogramas de juego con YOLO COCO y 23,1 % con el detector propio autoetiquetado; todavía no lo usa el motor |
+| Balón en todo el partido | **Insuficiente, mejorando** | Fotogramas de juego con el balón en un tramo de vuelo, en los puntos 40–61: 22,3 % con YOLO COCO y 31,4 % con el detector propio autoetiquetado (`balls.jsonl`), que es el que usa el motor para recepciones y defensas. Inferir a 1920 px no mejora (32,2 %) |
 
 ## Pendiente
 
