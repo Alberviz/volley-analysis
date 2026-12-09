@@ -34,7 +34,7 @@ Cada partido vive en su carpeta (`projects/<partido>/`, fuera de git) con un `pr
 4. La firma de color (fracciones de rojo, marino, azul, blanco, negro, amarillo y gris en torso y pantalón) se calcula de esa caja. La app busca a la misma persona en los demás fotogramas por firma y enseña los tres candidatos más parecidos: «¿Es también este?». Cada confirmación se añade a `muestras` y la firma pasa a ser la media; cada rechazo se guarda como contraejemplo.
 5. De la posición del jugador elegido sale en qué lado de la red está su equipo en ese set.
 
-Estados: ninguna persona detectada en un fotograma (se puede pedir otro), jugador con ropa demasiado parecida a un compañero (aviso: «Se confunde con otra persona en 3 de 12 fotogramas; elige más muestras»), sin jugadores elegidos (el análisis funciona, pero sin estadísticas personales).
+Estados: ninguna persona detectada en un fotograma (se puede pedir otro), jugador con ropa demasiado parecida a otra persona (aviso implementado: «Hay otra persona con ropa casi igual en 3 fotogramas: el análisis puede confundirlos»), sin jugadores elegidos (el análisis funciona, pero sin estadísticas personales).
 
 ## Paso 2. Campo (calibración)
 

@@ -1,4 +1,4 @@
-import { $, esc, num } from './util.js';
+import { $, esc, num, plural } from './util.js';
 
 const PALETTE = ['#5b9bff', '#ff5d52', '#c58cff', '#ff9f43', '#3fd0d4', '#f06bb0'];
 const ROLES = ['receptor', 'opuesto', 'central', 'colocador', 'líbero'];
@@ -56,6 +56,10 @@ export function mountPlayers(state, analyzed) {
     const draw = () => c.getContext('2d').drawImage(img, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
     img.complete ? draw() : img.addEventListener('load', draw, { once: true });
     return c;
+  }
+
+  function twins(f) {
+    return frames.frames.filter((fr) => fr.people.filter((q) => dist(q, f) < SAME).length > 1).length;
   }
 
   function candidates() {
@@ -197,6 +201,7 @@ export function mountPlayers(state, analyzed) {
     const f = draft.samples.length ? { torso: mean(draft.samples.map((s) => s.torso)), shorts: mean(draft.samples.map((s) => s.shorts)) } : draft.firma;
     return '<div class="ph"><h2>' + (draft.id ? esc(players[draft.id].nombre) : 'Nuevo jugador') + '</h2></div>' +
       '<div class="who"><div class="crops" id="crops"></div><p>' + (f ? clothes(f) : 'Sin muestras en estos fotogramas') + '<small>' + (draft.samples.length ? (draft.samples.length === 1 ? '1 muestra' : draft.samples.length + ' muestras') + ' · pulsa más apariciones en otros fotogramas para afinar' : 'Pulsa a ' + esc(draft.nombre || 'este jugador') + ' en el fotograma para añadir una muestra') + '</small></p></div>' +
+      (f && twins(f) ? '<p class="warn" role="note">Hay otra persona con ropa casi igual en ' + plural(twins(f), 'fotograma', 'fotogramas') + ': el análisis puede confundirlos.</p>' : '') +
       '<form id="pform" novalidate>' +
       '<label class="fld"><span>Nombre</span><input id="fname" autocomplete="off" value="' + esc(draft.nombre) + '"></label>' +
       '<fieldset class="fld"><legend>Rol</legend><div class="chips">' + ROLES.map((r) => '<label><input type="radio" name="rol" value="' + r + '"' + (draft.rol === r ? ' checked' : '') + '><span>' + r + '</span></label>').join('') + '</div></fieldset>' +
