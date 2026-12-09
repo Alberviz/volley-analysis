@@ -4,6 +4,7 @@ import { buildModes } from './model.js';
 const CHECK = '<svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>';
 const TOGETHER_S = 1.0;
+const DL_ICON = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4a8 8 0 1 1-8 8"/></svg>';
 const PLAY = 'M8 5v14l11-7z', PAUSE = 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z';
 
 export function mountVideo(model, state) {
@@ -40,30 +41,40 @@ export function mountVideo(model, state) {
   }
 
   let exporting = false;
+  $('dl').innerHTML = DL_ICON;
   function paintDl() {
     const b = $('dl');
     b.disabled = !mode.segs || exporting;
     b.classList.toggle('busy', exporting);
     b.setAttribute('aria-busy', String(exporting));
     b.title = exporting ? 'Preparando el vídeo…' : mode.segs ? 'Descargar «' + mode.label + '» como vídeo' : 'Elige un montaje para descargarlo';
+    const pb = $('pdl');
+    if (pb) {
+      pb.disabled = exporting;
+      pb.classList.toggle('busy', exporting);
+      pb.title = exporting ? 'Preparando el vídeo…' : 'Descargar este punto como vídeo';
+    }
   }
 
-  async function exportMode() {
-    const m = mode;
-    if (exporting || !m.segs) return;
+  function exportMode() {
+    if (mode.segs) exportSegs(mode.label, mode.segs.map((s) => [s.a, s.b]));
+  }
+
+  async function exportSegs(label, segs) {
+    if (exporting) return;
     exporting = true;
     paintDl();
-    toast('<span>Preparando el vídeo</span>' + esc(m.label) + ' · ' + clock(m.total), 4000);
+    toast('<span>Preparando el vídeo</span>' + esc(label) + ' · ' + clock(segs.reduce((a, [x, y]) => a + y - x, 0)), 4000);
     try {
-      const name = m.label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'montaje';
-      const r = await fetch('/api/export', { method: 'POST', body: JSON.stringify({ name, segs: m.segs.map((s) => [s.a, s.b]) }) });
+      const name = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'montaje';
+      const r = await fetch('/api/export', { method: 'POST', body: JSON.stringify({ name, segs }) });
       const body = await r.json().catch(() => ({ error: 'Este servidor es de una versión anterior: reinícialo con python engine/server.py.' }));
       if (!r.ok) throw new Error(body.error ?? 'Error ' + r.status);
       const a = document.createElement('a');
       a.href = body.url;
       a.download = name + '.mp4';
       a.click();
-      toast('<span>Listo</span>' + esc(m.label), 2400);
+      toast('<span>Listo</span>' + esc(label), 2400);
     } catch (e) {
       toast('<span>No se pudo preparar el vídeo</span>' + esc(e.message), 6000);
     }
@@ -291,7 +302,7 @@ export function mountVideo(model, state) {
       (p.inferred ? '<p>El tanteo de este punto se ha deducido: el marcador del vídeo no lo mostró con claridad.</p>' : '') +
       '<p>Las acciones salen de la pose: brazo arriba en el aire cerca de la red (remate), los dos brazos arriba en salto junto a la red (bloqueo), manos altas juntas (colocación) y brazo arriba en el fondo de la pista con el balón encima (saque). Recepciones y defensas salen del balón: el punto donde deja de bajar y sale despedido hacia arriba desde los antebrazos de alguien; si es el primer toque tras el saque es una recepción; si no, una defensa. El balón solo se ve en vuelo en parte de cada punto, así que faltan muchas. El jugador sale del color de su ropa y del seguimiento; el equipo, del lado de la red.</p>';
     aside.innerHTML =
-      '<div class="ph"><h2>Punto ' + p.id + '</h2><span class="sc">' + p.home + '–' + p.away + '</span><span class="set">Set ' + p.set + '</span></div>' +
+      '<div class="ph"><h2>Punto ' + p.id + '</h2><span class="sc">' + p.home + '–' + p.away + '</span><span class="set">Set ' + p.set + '</span><button class="ib dl" id="pdl" aria-label="Descargar este punto">' + DL_ICON + '</button></div>' +
       '<p class="ps ' + (p.won ? 'w' : 'l') + '">' + (p.won ? 'Punto ganado' : 'Punto perdido') + (p.serving ? '<span class="sv">· ' + (p.serving === 'us' ? 'sacáis' : 'saca el rival') + '</span>' : '') + (p.inferred ? '<span class="flag">tanteo deducido</span>' : '') + '</p>' +
       story(p) +
       '<dl class="hero"' + (best ? '' : ' hidden') + '>' + (best ? '<div><dt>Alcance · ' + esc(model.byPlayer[best.player].nombre) + '</dt><dd>' + num(best.reach, 2) + '<small>m</small></dd></div><div><dt>Salto</dt><dd>' + (best.jump != null ? Math.round(best.jump * 100) + '<small>cm</small>' : '—') + '</dd></div>' : '') + '</dl>' +
@@ -307,6 +318,8 @@ export function mountVideo(model, state) {
       seek(Math.max(p.t0, e.t - 1.5));
       vid.play();
     }));
+    $('pdl').addEventListener('click', () => exportSegs('Punto ' + p.id + ' ' + p.home + '-' + p.away, [[p.t0, p.t1]]));
+    paintDl();
   }
 
   function paint() {

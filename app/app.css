@@ -108,6 +108,8 @@ aside{min-height:0;display:flex;flex-direction:column}
 .ph{display:flex;align-items:baseline;gap:10px}
 .ph h2{font:700 28px/1.05 var(--cond);letter-spacing:.01em}
 .ph .sc{font:600 19px var(--cond);color:var(--ink-2)}
+.ph .ib.dl{width:28px;height:28px;align-self:center;margin-right:-6px;color:var(--ink-3)}
+.ph .ib.dl:hover{color:var(--ink)}
 .ph .set{margin-left:auto;font:600 13px var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
 .ps{margin-top:4px;font-weight:600;display:flex;gap:8px;align-items:center}
 .ps.w{color:var(--win)}.ps.l{color:var(--ink-3)}
