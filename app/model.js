@@ -27,6 +27,10 @@ export function buildModes(model) {
     { id: 'points', group: 'Partido', label: 'Sin vacíos', hint: 'Solo los puntos, uno tras otro', segs: pointSegs(points, () => true) },
     { id: 'hl', group: 'Partido', label: 'Highlights', hint: 'Puntos con remate, bloqueo o punto vuestro', segs: pointSegs(points, (p) => p.hl) },
   ];
+  if (points.some((p) => p.serving)) {
+    modes.push({ id: 'recv', group: 'Saque', label: 'Recibiendo', hint: 'Puntos con saque del rival', segs: pointSegs(points, (p) => p.serving === 'them') });
+    modes.push({ id: 'serve', group: 'Saque', label: 'Sacando', hint: 'Puntos con saque vuestro', segs: pointSegs(points, (p) => p.serving === 'us') });
+  }
   for (const pl of players) {
     modes.push({ id: 'p-' + pl.id, group: 'Toques', label: 'Toques de ' + pl.nombre, color: pl.color, segs: pointSegs(points, (p) => p.touchers.includes(pl.id), [pl.id]) });
   }
