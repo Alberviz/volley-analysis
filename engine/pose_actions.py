@@ -3,11 +3,14 @@ import numpy as np
 KP = 0.3
 MIN_RUN = 2
 LIFT = 0.3
+GROUNDED = 0.15
 COURT_X = 6.0
 COURT_Y = 10.5
 UPRIGHT = 0.8
 SERVE_Y = 7.3
 SAME_ACTION_S = 0.8
+BLOCK_Y = 1.5
+DOUBLE_BLOCK_S = 0.5
 
 
 def _ang(a, b, c):
@@ -61,7 +64,7 @@ def classify(pose, X, Y, air):
     a = abs(Y)
     if pose in ("one_up", "one_up_air") and a > SERVE_Y:
         return "serve"
-    if pose == "both_up" and a < 1.5 and air:
+    if pose == "both_up" and a < BLOCK_Y and air:
         return "block"
     if pose == "hands_high" and a < 6:
         return "set"
@@ -84,9 +87,11 @@ def detect(frames, track, ground, ref_y=None):
             return None
         return (float(np.median(base)) - now) / b["torso"]
 
+    lifts = {f: lift(f) for f, _ in track}
+    grounded = {f for f, lf in lifts.items() if lf is not None and lf < GROUNDED}
     runs, cur = [], None
     for f, k in track:
-        lf = lift(f)
+        lf = lifts[f]
         ps = pose_of(bodies[f], lf)
         if ps and cur and f - cur[-1][0] <= 2:
             cur.append((f, k, ps, lf))
@@ -103,7 +108,7 @@ def detect(frames, track, ground, ref_y=None):
         rank = {"one_up_air": 4, "both_up": 3, "hands_high": 2, "one_up": 1}
         pose = max(set(poses), key=lambda p: (rank[p], poses.count(p)))
         f, k, _, _ = r[len(r) // 2]
-        g = ground(f)
+        g = ground(f, grounded)
         if g is None:
             continue
         typ = classify(pose, g[0], g[1], air)
@@ -115,3 +120,10 @@ def detect(frames, track, ground, ref_y=None):
             continue
         kept.append(e)
     return kept
+
+
+def double_blocks(events):
+    for e in events:
+        if e["type"] == "spike" and abs(e["Y"]) < BLOCK_Y and any(o["type"] == "block" and o["team"] == e["team"] and abs(o["t"] - e["t"]) <= DOUBLE_BLOCK_S for o in events):
+            e["type"] = "block"
+    return events

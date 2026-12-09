@@ -7,7 +7,7 @@ import numpy as np
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from geom import Camera, Registration, apply_h
 from identity import MIN_FRAMES, Identity, feat, our_tracks, tracks
-from pose_actions import detect as pose_detect
+from pose_actions import detect as pose_detect, double_blocks
 from ball_autolabel import not_shoes
 from touches import contacts
 
@@ -25,6 +25,21 @@ def iou(a, b):
     x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
     inter = max(0, x1 - x0) * max(0, y1 - y0)
     return inter / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter + 1e-6)
+
+
+def rally(evs, t_score, fixed_t0):
+    serves = [e for e in evs if e["type"] == "serve" and e["t"] <= t_score - MIN_RALLY]
+    serve = serves[-1] if serves else None
+    t0 = round(serve["t"] - SERVE_LEAD, 2) if serve else fixed_t0
+    evs = [e for e in evs if e["t"] >= t0 and (e["type"] != "serve" or e is serve)]
+    rally_started = False
+    for e in evs:
+        if e["type"] == "dig":
+            first = not rally_started and (serve is None or e["team"] != serve["team"])
+            e["type"] = "reception" if first else "defense"
+        if e["type"] != "serve":
+            rally_started = True
+    return t0, serve, evs
 
 
 class Scan:
@@ -181,14 +196,16 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
             s = [x for x in s if x is not None]
             tr_side.append(None if not s else ("us" if np.mean(np.array(s) == mine) > 0.5 else "them"))
 
-        def ground_near(tr, f, frames=frames):
+        def ground_near(tr, f, grounded=None, frames=frames):
+            near = [(ff, kk) for ff, kk in tr if abs(ff - f) <= 8]
+            if grounded and any(ff in grounded for ff, _ in near):
+                near = [(ff, kk) for ff, kk in near if ff in grounded]
             gs = []
-            for ff, kk in tr:
-                if abs(ff - f) <= 8:
-                    H = reg.at(frames[ff]["t"])
-                    g = ground_of(cam, H, frames[ff]["people"][kk]) if H is not None else None
-                    if g:
-                        gs.append(g)
+            for ff, kk in near:
+                H = reg.at(frames[ff]["t"])
+                g = ground_of(cam, H, frames[ff]["people"][kk]) if H is not None else None
+                if g:
+                    gs.append(g)
             return tuple(float(v) for v in np.median(np.array(gs), axis=0)) if gs else None
 
         def ref_y(f, y, frames=frames):
@@ -197,7 +214,7 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
 
         cands = []
         for n, tr in enumerate(all_tr):
-            for e in pose_detect(frames, tr, lambda f, tr=tr: ground_near(tr, f), ref_y):
+            for e in pose_detect(frames, tr, lambda f, grounded, tr=tr: ground_near(tr, f, grounded), ref_y):
                 cands.append({**e, "tr": n})
         window = [not_shoes(balls.get(fr["t"], fr["balls"]), fr["people"]) for fr in frames]
         for c in contacts(frames, window, [reg.at(fr["t"]) for fr in frames]):
@@ -229,17 +246,8 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
                     ev.update(jr)
             evs.append(ev)
         evs.sort(key=lambda x: x["t"])
-        served_by = next((e["team"] for e in evs if e["type"] == "serve"), None)
-        rally_started = False
-        for e in evs:
-            if e["type"] == "dig":
-                first = not rally_started and (served_by is None or e["team"] != served_by)
-                e["type"] = "reception" if first else "defense"
-            if e["type"] != "serve":
-                rally_started = True
-        serve = next((e for e in evs if e["type"] == "serve" and e["t"] <= p["t_score"] - MIN_RALLY), None)
-        t0 = round(serve["t"] - SERVE_LEAD, 2) if serve else p["t0"]
-        evs = [e for e in evs if e["t"] >= t0]
+        double_blocks(evs)
+        t0, serve, evs = rally(evs, p["t_score"], p["t0"])
         seen = sorted({pid for (f, _), pid in ids.items() if frames[f]["t"] >= t0})
         won = p["winner"] == meta["us"]
         ours = [e for e in evs if e["player"]]

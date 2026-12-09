@@ -10,7 +10,7 @@ Probado de punta a punta sobre un partido real de pista cubierta (25 min, una c�
 | Inicio y fin de cada punto | **Aproximado** | El fin es el cambio de marcador. El inicio sale del saque cuando se ve (sobre todo saques desde el campo cercano a la cámara) y si no, de una ventana fija de 16 s |
 | Lectura del vídeo | **Exacta** | ffmpeg con rejilla fija ([ADR 0003](adr/0003-lectura-exacta-del-video.md)) |
 | Identidad de los jugadores seguidos | **Fiable cuando asigna** | Hojas de revisión: todas las acciones asignadas eran del jugador correcto; se queda sin asignar cuando duda |
-| Remate y bloqueo | **Precisos, recall bajo** | 12 de 12 correctos en la hoja; se escapan los que no se ven bien (de espaldas, tapados, sin tobillos visibles) |
+| Remate y bloqueo | **Precisos, recall bajo** | 12 de 12 correctos en la hoja; con la posición tomada solo con los pies en el suelo y el doble bloqueo salen 88 bloqueos en vez de 53, y 17 de 18 nuevos revisados eran correctos. Se escapan los que no se ven bien (de espaldas, tapados, sin tobillos visibles) |
 | Colocación y saque | **Pocos datos** | Reglas activas, apenas aparecen en los jugadores seguidos (no colocan) |
 | Recepción y defensa | **Muy pocas, fiables** | Por el balón: donde deja de bajar y vuelve a subir junto a unos antebrazos juntos. Salen 3 en el partido porque el balón solo se ve en vuelo en ~1 de cada 4 fotogramas |
 | Salto y alcance | **Estimado** | ±5 cm en la prueba detallada de abajo; en el partido completo, contra el alcance de pie configurado |
