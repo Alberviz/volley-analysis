@@ -11,6 +11,7 @@ from pose_actions import detect as pose_detect, double_blocks, facing_blocks
 from ball_autolabel import not_shoes
 from touches import contacts
 from stillness import still_end
+from ball_flight import flights, path_px, spike_hit
 
 ID_THR = 0.9
 HAND_FRAC = 0.108
@@ -23,6 +24,7 @@ BALL_SAME_S = 0.7
 SERVE_BALL_S = 0.8
 SERVE_BALL_MIN = 2
 LOCAL = 4
+CONTACT_LOOK = 0.8
 
 
 def iou(a, b):
@@ -178,8 +180,10 @@ def load_balls(path):
     return out
 
 
-def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, out_path, balls_path=None):
+def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, out_path, balls_path=None, spike_balls_path=None):
     balls = load_balls(balls_path)
+    near_hits = load_balls(spike_balls_path)
+    dense = {"t": sorted(near_hits), "balls": near_hits} if near_hits else None
     cam = Camera(cam_path)
     reg = Registration(regs_path)
     players = json.load(open(players_path))
@@ -249,12 +253,13 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
             return None if H is None else float(apply_h(H, 960.0, y)[1])
 
         window = [not_shoes(balls.get(fr["t"], fr["balls"]), fr["people"]) for fr in frames]
+        Hs = [reg.at(fr["t"]) for fr in frames]
         cands = []
         for n, tr in enumerate(all_tr):
             for e in pose_detect(frames, tr, lambda f, grounded, tr=tr: ground_near(tr, f, grounded), ref_y):
                 if e["type"] != "serve" or serve_has_ball(frames[e["fi"]]["people"][e["k"]]["b"], e["t"], frames, window):
                     cands.append({**e, "tr": n})
-        for c in contacts(frames, window, [reg.at(fr["t"]) for fr in frames]):
+        for c in contacts(frames, window, Hs):
             n = track_of.get((c["fi"], c["k"]))
             if n is None:
                 continue
@@ -288,13 +293,20 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
         still = still_end(frames, p["t_score"] - MIN_RALLY)
         prev = out_points[-1] if out_points else None
         t0, serve, evs = rally(evs, p["t_score"], p["t0"], prev["t1"] if prev else 0.0, still, serving_team(prev, p, None))
+        a = bisect.bisect_left(ft, t0)
+        segs = flights(window[a:], Hs[a:], ft[a:])
+        for e in evs:
+            if e["type"] == "spike":
+                hit = spike_hit(cam, reg, track_person(scan, e["t"], e["box"], e["t"] - CONTACT_LOOK, e["t"] + CONTACT_LOOK), segs, e["t"], e["Y"], dense)
+                if hit:
+                    e["hit"] = hit
         seen = sorted({pid for (f, _), pid in ids.items() if frames[f]["t"] >= t0})
         won = p["winner"] == meta["us"]
         ours = [e for e in evs if e["player"]]
         last_attack = next((e for e in reversed(evs) if e["type"] in ("spike", "block")), None)
         closer = last_attack["player"] if won and last_attack else None
         level = 3 if closer else 2 if any(e["type"] in ("spike", "block") for e in ours) else 1 if ours else 0
-        out_points.append({**p, "t0": t0, "start": "saque" if serve else "quietud" if still is not None else "fijo", "serving": serving_team(prev, p, serve), "won": won, "events": evs, "players": sorted({e["player"] for e in ours}), "seen": seen, "closer": closer, "highlight": {"level": level}})
+        out_points.append({**p, "t0": t0, "start": "saque" if serve else "quietud" if still is not None else "fijo", "serving": serving_team(prev, p, serve), "won": won, "events": evs, "players": sorted({e["player"] for e in ours}), "seen": seen, "closer": closer, "highlight": {"level": level}, "ball": [path_px(s) for s in segs]})
     data = {"meta": meta, "players": {k: {kk: vv for kk, vv in v.items() if kk not in ("firma", "muestras")} for k, v in players.items()}, "our_side": our_sign, "points": out_points}
     json.dump(data, open(out_path, "w"), ensure_ascii=False)
     print(len(out_points), "puntos; lados", our_sign)

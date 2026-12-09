@@ -1,5 +1,6 @@
 import { $, $$, esc, num, clock, press, actionName, ACTION, plural, listJoin } from './util.js';
 import { buildModes } from './model.js';
+import { mountOverlay } from './overlay.js';
 
 const CHECK = '<svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>';
@@ -12,6 +13,7 @@ export function mountVideo(model, state) {
   const modes = buildModes(model);
   const P = model.points;
   let mode = modes.find((m) => m.id === state.mode) ?? modes[1];
+  const overlay = mountOverlay(vid, $('player'), model);
   const startId = state.point;
   let cur = 0, extra = null, active = null, duration = 0, raf = 0, skipTimer = 0, barEls = [];
 
@@ -281,6 +283,7 @@ export function mountVideo(model, state) {
     }
     const p = P[i];
     const measured = p.ours.filter((e) => e.reach != null);
+    const hits = p.events.filter((e) => e.hit);
     const best = measured.reduce((a, e) => (!a || e.reach > a.reach ? e : a), null);
     const openKey = state.acc ?? 'seq';
     const acc = (key, title, peek, body) => '<details name="acc" data-k="' + key + '"' + (openKey === key ? ' open' : '') + '><summary>' + title + '<span class="peek">' + peek + '</span>' + CHEV + '</summary><div class="body">' + body + '</div></details>';
@@ -295,9 +298,12 @@ export function mountVideo(model, state) {
         return '<li data-k="' + r.ks[0] + '" class="' + cls + '" title="' + (e.by === 'balón' ? 'Contacto visto en la trayectoria del balón' : 'Pose sostenida ' + plural(e.frames ?? 0, 'fotograma', 'fotogramas')) + '"><span class="n"><i class="dot" style="--c:' + w.color + '"></i>' + actionName(e.type) + (w.label ? '<small>' + esc(w.label) + '</small>' : '') + '</span>' + t + '</li>';
       }).join('') + '</ol>'
       : '<p>El detector de acciones no encontró nada en este punto.</p>';
-    const jr = measured.length
+    const hitRows = hits.length
+      ? '<h4 class="sub">Balón en el remate</h4><dl class="kv">' + hits.map((e) => '<dt>' + (e.player ? esc(model.byPlayer[e.player].nombre) : e.team === 'them' ? 'Rival' : 'Vuestro') + '</dt><span></span><dd>' + num(e.hit.h, 2) + '<small>m</small></dd><dd>' + (e.hit.kmh ? e.hit.kmh + '<small>km/h</small>' : '—') + '</dd>').join('') + '</dl><p class="note" style="margin-top:10px">Altura del balón cuando lo golpea el rematador, medida en el plano del rematador. Velocidad: distancia hasta la defensa entre el tiempo que tarda; solo si se ve el balón llegar.</p>'
+      : '';
+    const jr = (measured.length
       ? '<dl class="kv">' + measured.map((e) => '<dt>' + actionName(e.type) + ' · ' + esc(model.byPlayer[e.player].nombre) + '</dt><span></span><dd>' + num(e.reach, 2) + '<small>m</small></dd><dd>' + (e.jump != null ? Math.round(e.jump * 100) + '<small>cm</small>' : '—') + '</dd>').join('') + '</dl><p class="note" style="margin-top:10px">Alcance: yemas de los dedos en el punto más alto. Salto: alcance menos el alcance de pie.</p>'
-      : '<p>Sin medida en este punto. Se mide en remates y bloqueos de ' + esc(listJoin(model.players.map((x) => x.nombre))) + ' cuando la pose deja ver manos, codos y tobillos.</p>';
+      : '<p>Sin medida en este punto. Se mide en remates y bloqueos de ' + esc(listJoin(model.players.map((x) => x.nombre))) + ' cuando la pose deja ver manos, codos y tobillos.</p>') + hitRows;
     const how = '<p>El punto va de ' + clock(p.t0) + ' a ' + clock(p.t1) + ' del vídeo. ' + (p.start === 'saque' ? 'Empieza un segundo antes del saque y acaba con el cambio de marcador.' : p.start === 'quietud' ? 'El saque no se ve, pero antes de sacar los jugadores se quedan quietos esperando: el punto empieza dos segundos antes de que se vuelvan a mover y acaba con el cambio de marcador.' : 'No se ha visto el saque: son los ' + num(p.t1 - p.t0, 0) + ' s anteriores al cambio de marcador, una ventana aproximada.') + '</p>' +
       (p.inferred ? '<p>El tanteo de este punto se ha deducido: el marcador del vídeo no lo mostró con claridad.</p>' : '') +
       '<p>Las acciones salen de la pose: brazo arriba en el aire cerca de la red (remate), los dos brazos arriba en salto junto a la red (bloqueo), manos altas juntas (colocación) y brazo arriba en el fondo de la pista con el balón encima (saque). Recepciones y defensas salen del balón: el punto donde deja de bajar y sale despedido hacia arriba desde los antebrazos de alguien; si es el primer toque tras el saque es una recepción; si no, una defensa. El balón solo se ve en vuelo en parte de cada punto, así que faltan muchas. El jugador sale del color de su ropa y del seguimiento; el equipo, del lado de la red.</p>';
@@ -308,7 +314,7 @@ export function mountVideo(model, state) {
       '<dl class="hero"' + (best ? '' : ' hidden') + '>' + (best ? '<div><dt>Alcance · ' + esc(model.byPlayer[best.player].nombre) + '</dt><dd>' + num(best.reach, 2) + '<small>m</small></dd></div><div><dt>Salto</dt><dd>' + (best.jump != null ? Math.round(best.jump * 100) + '<small>cm</small>' : '—') + '</dd></div>' : '') + '</dl>' +
       '<div class="accs">' +
       acc('seq', 'Jugada', plural(p.events.length, 'acción', 'acciones'), seq) +
-      acc('jr', 'Salto y alcance', best ? num(best.reach, 2) + ' m' : 'Sin medir', jr) +
+      acc('jr', 'Salto y alcance', best ? num(best.reach, 2) + ' m' : hits.length ? plural(hits.length, 'remate', 'remates') : 'Sin medir', jr) +
       acc('how', 'Cómo se ha medido', p.inferred ? 'Tanteo deducido' : p.start === 'saque' ? 'Desde el saque' : p.start === 'quietud' ? 'Saque estimado' : 'Ventana fija', how) +
       '</div>';
     aside.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', () => { if (d.open) state.acc = d.dataset.k; }));
@@ -340,6 +346,7 @@ export function mountVideo(model, state) {
       p.events.forEach((e, j) => { if (e.t <= t + 0.1) k = j; });
       $('panel').querySelectorAll('.seq li').forEach((li) => li.toggleAttribute('aria-current', li.dataset.k.split(' ').includes(String(k)) && t <= p.t1));
     }
+    overlay.draw(t);
     if (duration) head.style.transform = 'translateX(' + (t / duration * bars.clientWidth) + 'px)';
     if (mode.segs && mode.segs.length) {
       const s = mode.segs[cur];
@@ -398,6 +405,9 @@ export function mountVideo(model, state) {
   $$('.rate').forEach((b) => b.onclick = () => { press($$('.rate'), b); vid.playbackRate = +b.dataset.rate; });
   const setMute = () => { $('muteWave').style.opacity = vid.muted ? 0 : 1; $('mute').setAttribute('aria-label', vid.muted ? 'Activar sonido' : 'Silenciar'); };
   $('mute').onclick = () => { vid.muted = !vid.muted; setMute(); };
+  const setOv = () => { $('ov').setAttribute('aria-pressed', String(overlay.on)); $('ov').disabled = overlay.empty; };
+  $('ov').onclick = () => { overlay.set(!overlay.on); setOv(); };
+  setOv();
   $('fs').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : $('player').requestFullscreen());
   $('player').addEventListener('click', (e) => { if (e.target === vid) toggle(); });
   document.addEventListener('keydown', (e) => {
@@ -409,6 +419,7 @@ export function mountVideo(model, state) {
     else if (e.key === '.') { vid.pause(); vid.currentTime += 1 / 60; }
     else if (e.key === 'm' || e.key === 'M') $('mute').click();
     else if (e.key === 'f' || e.key === 'F') $('fs').click();
+    else if (e.key === 'd' || e.key === 'D') $('ov').click();
   });
   new ResizeObserver(() => {
     const r = $('player').getBoundingClientRect();

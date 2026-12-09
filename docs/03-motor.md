@@ -15,14 +15,15 @@ Todos los pasos leen el vídeo con `engine/video_io.py` ([ADR 0003](adr/0003-lec
 | 5. Revisión del marcador | `score_sheet.py` | hoja con el marcador tras cada cambio → correcciones en `score_fix.json` (duplicados y puntos perdidos) | 1 imagen por set |
 | 6. Puntos | `build_points.py` | marcador corregido → `points.json` (ventana de 16 s antes del cambio de marcador, ganador, tanteo) | instantáneo |
 | 7. Balón propio (opcional) | `ball_pass.py vídeo points.json models/ball_auto_yolo11s.pt balls.jsonl` | detecciones de balón con el detector propio en cada punto (ver abajo) | ~5 min GPU; reanudable |
-| 8. Partido | `build_match.py points scan regs cam players meta salida [balls.jsonl]` | todo lo anterior → `match.json` (ver abajo) | ~20 s CPU |
-| 9. App | `server.py carpeta [puerto]` | `match.json` + vídeo → `http://127.0.0.1:8770`; ver [04-app.md](04-app.md) | — |
+| 8. Partido | `build_match.py points scan regs cam players meta salida [balls.jsonl] [spike_balls.jsonl]` | todo lo anterior → `match.json` (ver abajo) | ~20 s CPU |
+| 9. Balón tras el remate (opcional) | `spike_pass.py vídeo match.json models/ball_auto_yolo11s.pt spike_balls.jsonl` | detector propio a 60 fps de −0,1 a +0,8 s de cada contacto de remate de `match.json`; después se repite el paso 8 con este archivo para medir la velocidad | ~40 s GPU |
+| 10. App | `server.py carpeta [puerto]` | `match.json` + vídeo → `http://127.0.0.1:8770`; ver [04-app.md](04-app.md) | — |
 
 Antes del paso 8, los jugadores seguidos se eligen en la app (vista *Jugadores*, [04-app.md](04-app.md)): `setup_frames.py carpeta vídeo` saca 12 fotogramas con las personas y su firma de color, y la app escribe `players.json`.
 
 `whistles.py` (silbatos por el tono de 2,5–4,8 kHz) queda como herramienta: los silbatos existen pero no siempre se detectan los dos (saque y final), así que no delimitan los puntos.
 
-Análisis fino de un punto concreto (trayectoria 3D del balón, colocación, velocidad del remate): `ballscan.py` (balón a 60 fps en la ventana) → `rallies.py` → `fit3d.py`, `hand_net.py`, `spike.py`, `render_overlay.py`. Ver [07-estado.md](07-estado.md).
+Análisis fino de un punto concreto, hecho a mano para la primera prueba (trayectoria 3D del balón, colocación, velocidad del remate, vídeo con los datos incrustados): `ballscan.py` (balón a 60 fps en la ventana) → `rallies.py` → `fit3d.py`, `hand_net.py`, `spike.py`, `render_overlay.py`. Ver [07-estado.md](07-estado.md). Lo que se usa en todo el partido (rastro, altura de contacto y velocidad del remate) lo hace `build_match.py` con `ball_flight.py` (punto 9 de abajo).
 
 ## Qué hace `build_match.py`
 
@@ -54,6 +55,11 @@ Análisis fino de un punto concreto (trayectoria 3D del balón, colocación, vel
 
     **Quién saca** (`serving`): el equipo que ganó el punto anterior del mismo set, si el tanteo es consecutivo; en el primer punto de cada set, el del saque detectado si lo hay. En los 11 puntos con saque visto coincide siempre con el equipo del sacador. También decide qué equipo recibe cuando no se ha visto el saque.
 
+9. **Rastro del balón y remates** (`ball_flight.py`):
+    - **Tramos de vuelo**: con las mismas detecciones del punto 6 (sin zapatillas ni objetos estáticos, enlazadas y solo los trozos que encajan en una parábola), cada tramo seguido se parte donde deja de ser una parábola en la imagen (error medio de más de 2,5 px en x o en y): ahí hubo un toque. Solo se guardan los tramos de al menos 6 detecciones seguidas (0,4 s). Cada tramo va a `ball` del punto como la parábola ajustada en píxeles del fotograma, muestreada a 30 Hz: es lo que dibuja la capa de la app. En el partido de prueba salen 361 tramos y cubren unos 190 s de los 740 s de juego.
+    - **Contacto del remate**: para cada remate detectado por la pose, se busca el principio o el final de un tramo de vuelo a menos de 0,6 s de la acción y a menos de 1,2 torsos de la mano más alta del rematador (seguido por solapamiento de cajas de −0,8 a +0,8 s). Si sale de allí un tramo se prefiere a uno que llega. La **altura de contacto** es el rayo de la cámara por ese píxel cortado con el plano del rematador (la `Y` de la acción), como en el alcance: a esa distancia, un error de 1 m en la profundidad cambia la altura unos 7 cm. Se descarta fuera de 2,2–4,0 m: un remate se golpea por encima de la red, y por debajo de 2,2 m era una colocación o un balón que pasaba junto a la red. Sale en 29 de los 67 remates (`hit`: instante, píxel y altura); en una hoja de 12 contactos, en casi todos el aro cae sobre el balón junto a la mano del rematador.
+    - **Velocidad del remate** (necesita `spike_balls.jsonl`, paso 9 de la tabla): a 15 fps el balón rematado casi nunca se detecta (sale movido y cruza el campo en 3–6 fotogramas), así que `spike_pass.py` vuelve a pasar el detector propio a 60 fps solo en el segundo siguiente a cada contacto. Desde el píxel del contacto se persigue el balón fotograma a fotograma (predicción con la velocidad aparente, sin saltos de más de 0,15 s) y se ajusta una parábola 3D que **sale del punto de contacto** (posición fija; solo se buscan los 3 componentes de la velocidad, lo que sí está determinado con una cámara). La velocidad es la distancia recorrida en 3D entre el tiempo, sobre lo que se ve del balón (hasta 0,4 s). Solo se da si el ajuste es bueno (≤ 3 px), el balón va **hacia el otro campo y bajando**, y queda entre 30 y 140 km/h. Sale en 4 de los 29 contactos (36–110 km/h); el resto eran toques suaves, colocaciones junto a la red o balones que no se ven salir. Pedir la defensa del rival (como en la prueba de un punto) no sirve en el partido completo: casi nunca se ve el balón llegar a ella.
+
 ## Formato de `match.json`
 
 ```json
@@ -64,12 +70,14 @@ Análisis fino de un punto concreto (trayectoria 3D del balón, colocación, vel
   "points": [{
     "id": 1, "set": 1, "t_score": 846.5, "t0": 830.5, "t1": 847.5, "winner": "away", "home": 0, "away": 1, "inferred": false,
     "start": "saque", "serving": "them", "won": false, "players": ["ana"], "seen": ["ana"], "closer": null, "highlight": {"level": 2},
-    "events": [{"t": 837.8, "type": "spike", "frames": 4, "by": "pose", "player": "ana", "team": "us", "box": [1120, 337, 1228, 540], "X": 1.2, "Y": 3.6, "reach": 2.95, "jump": 0.7}]
+    "events": [{"t": 837.8, "type": "spike", "frames": 4, "by": "pose", "player": "ana", "team": "us", "box": [1120, 337, 1228, 540], "X": 1.2, "Y": 3.6, "reach": 2.95, "jump": 0.7,
+                "hit": {"t": 837.93, "x": 1180, "y": 322, "h": 2.87, "kmh": 49, "out": [[837.95, 1171, 330], [837.967, 1160, 339]]}}],
+    "ball": [[835.2, [612, 488, 619, 470, 626, 455]]]
   }]
 }
 ```
 
-Los tiempos son segundos del vídeo; `X` (a lo largo de la red) e `Y` (hacia el fondo, positivo en el campo de la cámara) son metros sobre el campo con origen en el centro de la red; `box` son píxeles del fotograma en ese instante.
+Los tiempos son segundos del vídeo; `X` (a lo largo de la red) e `Y` (hacia el fondo, positivo en el campo de la cámara) son metros sobre el campo con origen en el centro de la red; `box` son píxeles del fotograma en ese instante. `ball` es la lista de tramos de vuelo del punto: instante inicial y píxeles `x, y` seguidos a 30 Hz. `hit` (solo en remates con contacto visto) da el instante y el píxel del contacto, la altura del balón `h` en metros y, si se midió, `kmh` y la salida del balón `out` (instante y píxel a 60 fps). Los dos campos son opcionales: un partido sin ellos se ve igual, sin capa.
 
 ## Detector de balón propio (experimental)
 

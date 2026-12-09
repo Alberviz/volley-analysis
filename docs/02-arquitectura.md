@@ -28,6 +28,7 @@ partido
 
 - **Calibración por tramos**: la grabación de prueba no es fija (hay cambios de encuadre y zoom), así que la homografía del suelo se recalcula cuando cambian las líneas del campo.
 - **Altura del balón**: con una cámara solo hay una recta de visión por balón. Se resuelve con supuestos físicos: entre dos toques el balón sigue una parábola (gravedad conocida) y en el contacto del remate está sobre la vertical del atacante (cuya posición en el suelo sí se conoce). Por eso alturas y velocidades se marcan como **estimadas**.
+- **Capa sobre el vídeo en píxeles**: el rastro del balón y el punto de contacto se guardan en píxeles de la cámara que los vio (como las cajas de las acciones), porque con una cámara solo una parte de los tramos tiene un 3D fiable y el rastro en la imagen siempre lo es. Las alturas y velocidades sí van en metros. Con dos cámaras la capa se dibujará desde el 3D.
 
 ## Dos o más cámaras (futuro)
 

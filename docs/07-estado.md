@@ -16,6 +16,9 @@ Probado de punta a punta sobre un partido real de pista cubierta (25 min, una c�
 | Saque | **Solo el del campo cercano** | 11 en el partido, todos revisados (el balón tiene que estar sobre el sacador). El sacador del campo lejano queda fuera del encuadre o demasiado pequeño |
 | Recepción y defensa | **Muy pocas, fiables** | Por el balón: donde deja de bajar y vuelve a subir junto a unos antebrazos juntos (o unas manos juntas por encima de la cabeza, si es el primer toque tras el saque). Salen 4 recepciones y 2 defensas en el partido porque el balón solo se ve en vuelo en ~1 de cada 3 fotogramas |
 | Salto y alcance | **Estimado** | ±5 cm en la prueba detallada de abajo; en el partido completo, contra el alcance de pie configurado |
+| Rastro del balón | **Fiable donde se dibuja** | 361 tramos de vuelo en 60 de los 61 puntos, ~190 s de 740 s de juego. En hojas de fotogramas con el rastro encima, el rastro acaba sobre el balón. Donde no se sigue el balón no se dibuja nada |
+| Altura de contacto del remate | **Estimado** | 29 de 67 remates (2,2–3,1 m). Rayo de la cámara cortado con el plano del rematador; en una hoja de 12 contactos, en casi todos el aro cae sobre el balón junto a la mano. Es la altura del centro del balón |
+| Velocidad del remate | **Pocas medidas, estrictas** | 4 de 29 contactos (36, 47, 49 y 110 km/h) con el detector propio a 60 fps tras el contacto. El balón rematado casi nunca se ve salir; solo se da con el balón yendo hacia el otro campo y bajando |
 | Balón en todo el partido | **Insuficiente, mejorando** | Fotogramas de juego con el balón en un tramo de vuelo, en los puntos 40–61: 22,3 % con YOLO COCO y 31,4 % con el detector propio autoetiquetado (`balls.jsonl`), que es el que usa el motor para recepciones y defensas. Inferir a 1920 px no mejora (32,2 %) |
 
 ## Pendiente

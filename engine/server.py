@@ -142,11 +142,17 @@ class Handler(SimpleHTTPRequestHandler):
                 pass
 
 
+OPTIONAL_INPUTS = ("balls.jsonl", "spike_balls.jsonl")
+
+
 def analyze_args(project):
     cams = sorted(p.name for p in project.glob("cam_ref*.json"))
     need = ["points.json", "scan.jsonl", "regs.jsonl", cams[0] if len(cams) == 1 else "cam_ref*.json (uno)", "players.json", "meta.json"]
     missing = [n for n in need if not (project / n).exists()]
-    args = need + ["match.json.tmp"] + (["balls.jsonl"] if (project / "balls.jsonl").exists() else [])
+    optional = [n if (project / n).exists() else "" for n in OPTIONAL_INPUTS]
+    while optional and not optional[-1]:
+        optional.pop()
+    args = need + ["match.json.tmp"] + optional
     return args, missing
 
 
