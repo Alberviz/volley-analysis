@@ -9,6 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHUNK = 1 << 20
+EXPORT_MAX_S = 3600
+EXPORT_MAX_SEGS = 400
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -34,6 +36,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_file(video, mimetypes.guess_type(video.name)[0] or "video/mp4")
         if self.path == "/api/setup":
             return self.send_file(self.project / "setup" / "frames.json", "application/json")
+        m = re.fullmatch(r"/api/exports/([a-z0-9-]{1,60}\.mp4)", self.path)
+        if m:
+            return self.send_file(self.project / "exports" / m.group(1), "video/mp4", attachment=True)
         m = re.fullmatch(r"/api/setup/(f\d+\.jpg)", self.path)
         if m:
             return self.send_file(self.project / "setup" / m.group(1), "image/jpeg")
@@ -52,6 +57,22 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({"error": r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "build_match falló"}, 500)
             (self.project / "match.json.tmp").replace(self.project / "match.json")
             return self.send_json({"ok": True, "log": r.stdout.strip()})
+        if self.path == "/api/export":
+            try:
+                req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                name = req.get("name", "")
+                if not re.fullmatch(r"[a-z0-9-]{1,60}", name):
+                    raise ValueError("nombre de montaje no válido")
+                video = self.project / self.video_name()
+                out = self.project / "exports" / f"{name}.mp4"
+                cmd = export_cmd(video, req.get("segs"), out, has_audio(video))
+            except (ValueError, TypeError, AttributeError) as e:
+                return self.send_json({"error": str(e)}, 400)
+            out.parent.mkdir(exist_ok=True)
+            r = subprocess.run(cmd, capture_output=True, text=True)
+            if r.returncode:
+                return self.send_json({"error": r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "ffmpeg falló"}, 500)
+            return self.send_json({"url": f"/api/exports/{name}.mp4"})
         if self.path == "/api/setup":
             r = subprocess.run([sys.executable, str(ROOT / "engine" / "setup_frames.py"), ".", self.video_name()], cwd=self.project, capture_output=True, text=True)
             if r.returncode:
@@ -81,7 +102,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def send_file(self, path, ctype):
+    def send_file(self, path, ctype, attachment=False):
         if not path.exists():
             self.send_error(404)
             return
@@ -102,6 +123,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Accept-Ranges", "bytes")
+        if attachment:
+            self.send_header("Content-Disposition", f'attachment; filename="{path.name}"')
         self.send_header("Content-Length", str(end - start + 1))
         self.send_header("Cache-Control", "no-cache")
         self.end_headers()
@@ -125,6 +148,30 @@ def analyze_args(project):
     missing = [n for n in need if not (project / n).exists()]
     args = need + ["match.json.tmp"] + (["balls.jsonl"] if (project / "balls.jsonl").exists() else [])
     return args, missing
+
+
+def export_cmd(video, segs, out, audio=True):
+    if not isinstance(segs, list) or not 0 < len(segs) <= EXPORT_MAX_SEGS:
+        raise ValueError("el montaje no tiene tramos o tiene demasiados")
+    cmd, total = ["ffmpeg", "-y", "-v", "error"], 0.0
+    for s in segs:
+        a, b = (float(v) for v in s)
+        if not 0 <= a < b:
+            raise ValueError(f"tramo no válido: {a}–{b}")
+        total += b - a
+        cmd += ["-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", str(video)]
+    if total > EXPORT_MAX_S:
+        raise ValueError("el montaje pasa de una hora")
+    n = len(segs)
+    streams = "".join(f"[{i}:v][{i}:a]" if audio else f"[{i}:v]" for i in range(n))
+    graph = f"{streams}concat=n={n}:v=1:a={int(audio)}[v]" + ("[a]" if audio else "")
+    cmd += ["-filter_complex", graph, "-map", "[v]"] + (["-map", "[a]", "-c:a", "aac", "-b:a", "128k"] if audio else [])
+    return cmd + ["-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-movflags", "+faststart", str(out)]
+
+
+def has_audio(video):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(video)], capture_output=True, text=True)
+    return bool(r.stdout.strip())
 
 
 def valid_players(players):

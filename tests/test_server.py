@@ -1,6 +1,6 @@
 import pytest
 
-from server import analyze_args, valid_players
+from server import analyze_args, export_cmd, valid_players
 
 
 def player(**kw):
@@ -29,3 +29,16 @@ def test_analyze_needs_every_input_and_uses_the_ball_pass_if_present(tmp_path):
     args, missing = analyze_args(tmp_path)
     assert not missing
     assert args[3] == "cam_ref1318.json" and args[-1] == "balls.jsonl"
+
+
+def test_export_cuts_each_segment_exactly_and_joins_them():
+    cmd = export_cmd("v.mp4", [[10, 12.5], [30, 31]], "o.mp4")
+    assert cmd[cmd.index("-i") - 4:cmd.index("-i") + 2] == ["-ss", "10.000", "-to", "12.500", "-i", "v.mp4"]
+    assert "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]" in cmd
+    assert "[0:v][1:v]concat=n=2:v=1:a=0[v]" in export_cmd("v.mp4", [[1, 2], [3, 4]], "o.mp4", audio=False)
+
+
+def test_export_rejects_bad_montages():
+    for segs in ([], None, [[5, 3]], [[-1, 2]], [[0, 4000]], [["a", 2]]):
+        with pytest.raises((ValueError, TypeError)):
+            export_cmd("v.mp4", segs, "o.mp4")

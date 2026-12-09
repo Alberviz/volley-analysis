@@ -60,6 +60,13 @@ main{min-height:0;padding:18px 24px 14px;display:grid}
 .player .skip{position:absolute;left:16px;bottom:16px;padding:6px 10px;border-radius:8px;background:rgba(11,14,19,.78);font:600 14px var(--cond);color:var(--ink);letter-spacing:.02em;opacity:0;transform:translateY(4px);transition:opacity .2s ease,transform .2s var(--ease-out);pointer-events:none}
 .player .skip.show{opacity:1;transform:none}
 .player .skip span{color:var(--ink-3);font-weight:500;margin-right:6px}
+.ib.dl .spin{display:none}
+.ib.dl.busy .i{display:none}
+.ib.dl.busy .spin{display:block;animation:spin .9s linear infinite}
+.ib.dl:disabled{opacity:.35;cursor:default}
+.ib.dl.busy:disabled{opacity:1;color:var(--ink-2)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ib.dl.busy .spin{animation-duration:2.4s}}
 
 .ctrl{display:flex;align-items:center;gap:4px;margin-top:10px;width:var(--cw,100%);min-width:0}
 .ib{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--ink-2);transition:background-color .15s,color .15s,transform .12s var(--ease-out);flex:none}

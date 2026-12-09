@@ -27,13 +27,50 @@ export function mountVideo(model, state) {
   }
   vid.addEventListener('seeked', () => $('player').classList.remove('cut'));
 
-  function flash(p) {
+  function toast(html, ms) {
     const s = $('skip');
-    s.innerHTML = '<span>Punto ' + p.id + '</span>' + p.home + '–' + p.away;
+    s.innerHTML = html;
     s.classList.add('show');
     clearTimeout(skipTimer);
-    skipTimer = setTimeout(() => s.classList.remove('show'), 1400);
+    skipTimer = setTimeout(() => s.classList.remove('show'), ms);
   }
+
+  function flash(p) {
+    toast('<span>Punto ' + p.id + '</span>' + p.home + '–' + p.away, 1400);
+  }
+
+  let exporting = false;
+  function paintDl() {
+    const b = $('dl');
+    b.disabled = !mode.segs || exporting;
+    b.classList.toggle('busy', exporting);
+    b.setAttribute('aria-busy', String(exporting));
+    b.title = exporting ? 'Preparando el vídeo…' : mode.segs ? 'Descargar «' + mode.label + '» como vídeo' : 'Elige un montaje para descargarlo';
+  }
+
+  async function exportMode() {
+    const m = mode;
+    if (exporting || !m.segs) return;
+    exporting = true;
+    paintDl();
+    toast('<span>Preparando el vídeo</span>' + esc(m.label) + ' · ' + clock(m.total), 4000);
+    try {
+      const name = m.label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+      const r = await fetch('/api/export', { method: 'POST', body: JSON.stringify({ name, segs: m.segs.map((s) => [s.a, s.b]) }) });
+      const body = await r.json().catch(() => ({ error: 'Este servidor es de una versión anterior: reinícialo con python engine/server.py.' }));
+      if (!r.ok) throw new Error(body.error ?? 'Error ' + r.status);
+      const a = document.createElement('a');
+      a.href = body.url;
+      a.download = name + '.mp4';
+      a.click();
+      toast('<span>Listo</span>' + esc(m.label), 2400);
+    } catch (e) {
+      toast('<span>No se pudo preparar el vídeo</span>' + esc(e.message), 6000);
+    }
+    exporting = false;
+    paintDl();
+  }
+  $('dl').addEventListener('click', exportMode);
 
   function jumpTo(k) {
     const s = mode.segs[k];
@@ -82,6 +119,7 @@ export function mountVideo(model, state) {
       else if (mode.segs.length) jumpTo(Math.max(0, mode.segs.findIndex((s) => s.a > t)));
     }
     state.save();
+    paintDl();
     paint();
   }
 
