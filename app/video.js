@@ -55,7 +55,7 @@ export function mountVideo(model, state) {
     paintDl();
     toast('<span>Preparando el vídeo</span>' + esc(m.label) + ' · ' + clock(m.total), 4000);
     try {
-      const name = m.label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+      const name = m.label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'montaje';
       const r = await fetch('/api/export', { method: 'POST', body: JSON.stringify({ name, segs: m.segs.map((s) => [s.a, s.b]) }) });
       const body = await r.json().catch(() => ({ error: 'Este servidor es de una versión anterior: reinícialo con python engine/server.py.' }));
       if (!r.ok) throw new Error(body.error ?? 'Error ' + r.status);
