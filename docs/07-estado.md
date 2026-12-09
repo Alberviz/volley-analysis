@@ -12,7 +12,8 @@ Probado de punta a punta sobre un partido real de pista cubierta (25 min, una c�
 | Lectura del vídeo | **Exacta** | ffmpeg con rejilla fija ([ADR 0003](adr/0003-lectura-exacta-del-video.md)) |
 | Identidad de los jugadores seguidos | **Fiable cuando asigna** | Hojas de revisión: todas las acciones asignadas eran del jugador correcto; se queda sin asignar cuando duda |
 | Remate y bloqueo | **Bloqueo fiable; remate bueno, a veces confundido con bloqueo** | Hoja de 20 acciones al azar del partido (09:40 del 2026-12-09): 9–10 de 10 bloqueos correctos; de 10 remates, 7 claros y 3 que podrían ser bloqueos (salto junto a la red con los dos brazos arriba). Con la posición tomada solo con los pies en el suelo, el doble bloqueo y el bloqueo frente al remate rival salen 98 bloqueos y 67 remates (antes, 53 bloqueos). Se escapan los que no se ven bien (de espaldas, tapados, sin tobillos visibles) |
-| Colocación y saque | **Pocos datos** | Reglas activas, apenas aparecen en los jugadores seguidos (no colocan) |
+| Colocación | **Buena** | 29 en el partido (25 por la pose, 4 por el balón). En una hoja de las 25 por la pose, unas 20 eran colocaciones; las falsas, alguien con las manos en la cabeza o agachado. Los dos jugadores seguidos casi no colocan |
+| Saque | **Solo el del campo cercano** | 11 en el partido, todos revisados (el balón tiene que estar sobre el sacador). El sacador del campo lejano queda fuera del encuadre o demasiado pequeño |
 | Recepción y defensa | **Muy pocas, fiables** | Por el balón: donde deja de bajar y vuelve a subir junto a unos antebrazos juntos (o unas manos juntas por encima de la cabeza, si es el primer toque tras el saque). Salen 4 recepciones y 2 defensas en el partido porque el balón solo se ve en vuelo en ~1 de cada 3 fotogramas |
 | Salto y alcance | **Estimado** | ±5 cm en la prueba detallada de abajo; en el partido completo, contra el alcance de pie configurado |
 | Balón en todo el partido | **Insuficiente, mejorando** | Fotogramas de juego con el balón en un tramo de vuelo, en los puntos 40–61: 22,3 % con YOLO COCO y 31,4 % con el detector propio autoetiquetado (`balls.jsonl`), que es el que usa el motor para recepciones y defensas. Inferir a 1920 px no mejora (32,2 %) |
@@ -20,9 +21,9 @@ Probado de punta a punta sobre un partido real de pista cubierta (25 min, una c�
 ## Pendiente
 
 - Detector de balón propio (autoetiquetado con los tramos balísticos buenos o dataset de VolleyVision) para detectar toques, recepciones y defensas.
-- Ver los saques del campo lejano (personas pequeñas, registro menos preciso) para que todos los puntos empiecen en el saque.
+- Ver los saques del campo lejano (personas pequeñas, registro menos preciso); hoy su inicio se estima por la quietud previa al saque.
 - Recalibración automática cuando el ancla ORB pierde la referencia (cambios grandes de encuadre).
-- Configuración asistida en la app: elegir jugadores ya está (vista *Jugadores*); faltan calibración, marcador y lanzar el análisis desde la app ([06-configuracion-asistida.md](06-configuracion-asistida.md)).
+- Configuración asistida en la app: elegir jugadores ya está (vista *Jugadores*); recalcular el partido con los jugadores elegidos, también; faltan calibración, marcador y lanzar el escaneo completo desde la app ([06-configuracion-asistida.md](06-configuracion-asistida.md)).
 
 ## Análisis fino de un punto: un bloqueo
 
