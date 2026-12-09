@@ -1,3 +1,4 @@
+import math
 from bisect import bisect_left, bisect_right
 
 import numpy as np
@@ -17,8 +18,9 @@ FACING_S = 0.35
 
 
 def _ang(a, b, c):
-    u, v = a - b, c - b
-    return float(np.degrees(np.arccos(np.clip(u @ v / (np.linalg.norm(u) * np.linalg.norm(v) + 1e-9), -1, 1))))
+    ux, uy, vx, vy = float(a[0] - b[0]), float(a[1] - b[1]), float(c[0] - b[0]), float(c[1] - b[1])
+    cos = (ux * vx + uy * vy) / (math.hypot(ux, uy) * math.hypot(vx, vy) + 1e-9)
+    return math.degrees(math.acos(min(1.0, max(-1.0, cos))))
 
 
 def body(kp):
