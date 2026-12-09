@@ -13,7 +13,7 @@
 
 :root{
   --bg:#0b0e13; --panel:#11151c; --raise:#181d26; --line:#212834; --line-2:#2c3442;
-  --ink:#e9edf3; --ink-2:#a3adbb; --ink-3:#77828f;
+  --ink:#e9edf3; --ink-2:#a3adbb; --ink-3:#7b8693;
   --alb:#5b9bff; --tom:#ff5d52; --ball:#ffd84a; --win:#43d39a; --lose:#2c3442; --warn:#f0b44c;
   --ease-out:cubic-bezier(.23,1,.32,1); --ease-io:cubic-bezier(.77,0,.175,1);
   --cond:'Barlow Condensed',system-ui,sans-serif; --sans:'Barlow',system-ui,sans-serif;
