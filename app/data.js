@@ -109,7 +109,7 @@ export function mountData(model, state, go) {
       const cols = pts.map((p, i) => '<button class="col" data-go="' + p.id + '" style="left:' + (i / n * 100) + '%;width:' + (100 / n) + '%" aria-label="Punto ' + p.id + ', ' + p.home + '–' + p.away + '"></button>').join('');
       const rate = (who) => { const ps = pts.filter((p) => p.serving === who); return ps.filter((p) => p.won).length + ' de ' + ps.length; };
       html += '<div class="set"><div class="sethead"><b>Set ' + sn + '</b><span class="' + (state === 'Ganado' ? 'w' : '') + '">' + state + '</span>' +
-        '<span class="so" title="Puntos ganados cuando saca el rival y cuando sacáis vosotros">Recibiendo <b>' + rate('them') + '</b> · Sacando <b>' + rate('us') + '</b></span></div>' +
+        (pts.some((p) => p.serving) ? '<span class="so" title="Puntos ganados cuando saca el rival y cuando sacáis vosotros">Recibiendo <b>' + rate('them') + '</b> · Sacando <b>' + rate('us') + '</b></span>' : '') + '</div>' +
         '<div class="plot"><div class="cols">' + cols + '</div>' +
         '<div class="wormbox"><svg class="worm" viewBox="0 0 ' + n + ' ' + (2 * M) + '" preserveAspectRatio="none"><defs><linearGradient id="g' + sn + '" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="' + (2 * M) + '"><stop offset="0.5" stop-color="var(--win)" stop-opacity=".22"/><stop offset="0.5" stop-color="var(--ink-3)" stop-opacity=".16"/></linearGradient></defs>' +
         '<path class="area" fill="url(#g' + sn + ')" d="' + line + ' L' + x(n - 1) + ' ' + M + ' Z"/>' +
