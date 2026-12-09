@@ -199,9 +199,10 @@ export function mountPlayers(state, analyzed) {
     const est = parseFloat(String(draft.estatura_m).replace(',', '.'));
     const guess = Number.isFinite(est) ? num(est * REACH_RATIO, 2) : null;
     const f = draft.samples.length ? { torso: mean(draft.samples.map((s) => s.torso)), shorts: mean(draft.samples.map((s) => s.shorts)) } : draft.firma;
+    const tw = f ? twins(f) : 0;
     return '<div class="ph"><h2>' + (draft.id ? esc(players[draft.id].nombre) : 'Nuevo jugador') + '</h2></div>' +
       '<div class="who"><div class="crops" id="crops"></div><p>' + (f ? clothes(f) : 'Sin muestras en estos fotogramas') + '<small>' + (draft.samples.length ? (draft.samples.length === 1 ? '1 muestra' : draft.samples.length + ' muestras') + ' · pulsa más apariciones en otros fotogramas para afinar' : 'Pulsa a ' + esc(draft.nombre || 'este jugador') + ' en el fotograma para añadir una muestra') + '</small></p></div>' +
-      (f && twins(f) ? '<p class="warn" role="note">Hay otra persona con ropa casi igual en ' + plural(twins(f), 'fotograma', 'fotogramas') + ': el análisis puede confundirlos.</p>' : '') +
+      (tw ? '<p class="warn" role="note">Hay otra persona con ropa casi igual en ' + plural(tw, 'fotograma', 'fotogramas') + ': el análisis puede confundirlos.</p>' : '') +
       '<form id="pform" novalidate>' +
       '<label class="fld"><span>Nombre</span><input id="fname" autocomplete="off" value="' + esc(draft.nombre) + '"></label>' +
       '<fieldset class="fld"><legend>Rol</legend><div class="chips">' + ROLES.map((r) => '<label><input type="radio" name="rol" value="' + r + '"' + (draft.rol === r ? ' checked' : '') + '><span>' + r + '</span></label>').join('') + '</div></fieldset>' +
