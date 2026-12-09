@@ -170,7 +170,7 @@ export function mountVideo(model, state) {
       b.addEventListener('click', (e) => { e.stopPropagation(); goPoint(p.i); });
       b.addEventListener('mouseenter', () => {
         const who = p.touchers.map((id) => model.byPlayer[id].nombre);
-        tip.innerHTML = '<b>Punto ' + p.id + ' · ' + p.home + '–' + p.away + '</b>' + (p.won ? 'Ganado' : 'Perdido') + (who.length ? ' · ' + esc(listJoin(who)) : '') + (p.hl ? ' · highlight' : '');
+        tip.innerHTML = '<b>Punto ' + p.id + ' · ' + p.home + '–' + p.away + '</b>' + (p.won ? 'Ganado' : 'Perdido') + (p.serving ? (p.serving === 'us' ? ' sacando' : ' recibiendo') : '') + (who.length ? ' · ' + esc(listJoin(who)) : '') + (p.hl ? ' · highlight' : '');
         const bb = b.getBoundingClientRect(), tb = tl.getBoundingClientRect();
         tip.style.left = Math.min(Math.max(bb.left - tb.left + bb.width / 2, 110), tb.width - 110) + 'px';
         tip.classList.add('show');
