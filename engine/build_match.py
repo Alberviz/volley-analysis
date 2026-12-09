@@ -10,6 +10,7 @@ from identity import MIN_FRAMES, Identity, feat, our_tracks, tracks
 from pose_actions import detect as pose_detect, double_blocks, facing_blocks
 from ball_autolabel import not_shoes
 from touches import contacts
+from stillness import still_end
 
 ID_THR = 0.9
 HAND_FRAC = 0.108
@@ -17,6 +18,7 @@ COURT_W = 9.0
 LOOK_BACK = 30.0
 MIN_RALLY = 3.0
 SERVE_LEAD = 1.0
+STILL_LEAD = 2.0
 BALL_SAME_S = 0.7
 SERVE_BALL_S = 0.8
 SERVE_BALL_MIN = 2
@@ -29,10 +31,15 @@ def iou(a, b):
     return inter / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter + 1e-6)
 
 
-def rally(evs, t_score, fixed_t0, not_before=0.0):
+def rally(evs, t_score, fixed_t0, not_before=0.0, still=None):
     serves = [e for e in evs if e["type"] == "serve" and e["t"] <= t_score - MIN_RALLY]
     serve = serves[-1] if serves else None
-    t0 = max(round(serve["t"] - SERVE_LEAD, 2), not_before) if serve else fixed_t0
+    if serve:
+        t0 = max(round(serve["t"] - SERVE_LEAD, 2), not_before)
+    elif still is not None:
+        t0 = max(round(still - STILL_LEAD, 2), not_before)
+    else:
+        t0 = fixed_t0
     evs = [e for e in evs if e["t"] >= t0 and (e["type"] != "serve" or e is serve)]
     rally_started = False
     for e in evs:
@@ -261,14 +268,15 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
         evs.sort(key=lambda x: x["t"])
         facing_blocks(evs)
         double_blocks(evs)
-        t0, serve, evs = rally(evs, p["t_score"], p["t0"], out_points[-1]["t1"] if out_points else 0.0)
+        still = still_end(frames, p["t_score"] - MIN_RALLY)
+        t0, serve, evs = rally(evs, p["t_score"], p["t0"], out_points[-1]["t1"] if out_points else 0.0, still)
         seen = sorted({pid for (f, _), pid in ids.items() if frames[f]["t"] >= t0})
         won = p["winner"] == meta["us"]
         ours = [e for e in evs if e["player"]]
         last_attack = next((e for e in reversed(evs) if e["type"] in ("spike", "block")), None)
         closer = last_attack["player"] if won and last_attack else None
         level = 3 if closer else 2 if any(e["type"] in ("spike", "block") for e in ours) else 1 if ours else 0
-        out_points.append({**p, "t0": t0, "start": "saque" if serve else "fijo", "won": won, "events": evs, "players": sorted({e["player"] for e in ours}), "seen": seen, "closer": closer, "highlight": {"level": level}})
+        out_points.append({**p, "t0": t0, "start": "saque" if serve else "quietud" if still is not None else "fijo", "won": won, "events": evs, "players": sorted({e["player"] for e in ours}), "seen": seen, "closer": closer, "highlight": {"level": level}})
     data = {"meta": meta, "players": {k: {kk: vv for kk, vv in v.items() if kk not in ("firma", "muestras")} for k, v in players.items()}, "our_side": our_sign, "points": out_points}
     json.dump(data, open(out_path, "w"), ensure_ascii=False)
     print(len(out_points), "puntos; lados", our_sign)

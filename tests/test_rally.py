@@ -56,3 +56,11 @@ def test_a_net_spike_just_after_the_rival_spike_is_their_block():
     ]
     facing_blocks(evs)
     assert [e["type"] for e in evs] == ["spike", "block", "spike", "spike"]
+
+
+def test_without_a_seen_serve_the_point_starts_before_the_players_move_again():
+    evs = [{"t": 25.0, "type": "spike", "team": "us"}]
+    t0, serve, kept = rally(evs, 30.0, 14.0, not_before=10.0, still=22.0)
+    assert serve is None and t0 == 20.0 and len(kept) == 1
+    t0, _, _ = rally(evs, 30.0, 14.0, not_before=21.0, still=22.0)
+    assert t0 == 21.0

@@ -249,7 +249,7 @@ export function mountVideo(model, state) {
     const jr = measured.length
       ? '<dl class="kv">' + measured.map((e) => '<dt>' + actionName(e.type) + ' · ' + esc(model.byPlayer[e.player].nombre) + '</dt><span></span><dd>' + num(e.reach, 2) + '<small>m</small></dd><dd>' + (e.jump != null ? Math.round(e.jump * 100) + '<small>cm</small>' : '—') + '</dd>').join('') + '</dl><p class="note" style="margin-top:10px">Alcance: yemas de los dedos en el punto más alto. Salto: alcance menos el alcance de pie.</p>'
       : '<p>Sin medida en este punto. Se mide en remates y bloqueos de ' + esc(listJoin(model.players.map((x) => x.nombre))) + ' cuando la pose deja ver manos, codos y tobillos.</p>';
-    const how = '<p>El punto va de ' + clock(p.t0) + ' a ' + clock(p.t1) + ' del vídeo. ' + (p.start === 'saque' ? 'Empieza un segundo antes del saque y acaba con el cambio de marcador.' : 'No se ha visto el saque: son los ' + num(p.t1 - p.t0, 0) + ' s anteriores al cambio de marcador, una ventana aproximada.') + '</p>' +
+    const how = '<p>El punto va de ' + clock(p.t0) + ' a ' + clock(p.t1) + ' del vídeo. ' + (p.start === 'saque' ? 'Empieza un segundo antes del saque y acaba con el cambio de marcador.' : p.start === 'quietud' ? 'El saque no se ve, pero antes de sacar los jugadores se quedan quietos esperando: el punto empieza dos segundos antes de que se vuelvan a mover y acaba con el cambio de marcador.' : 'No se ha visto el saque: son los ' + num(p.t1 - p.t0, 0) + ' s anteriores al cambio de marcador, una ventana aproximada.') + '</p>' +
       (p.inferred ? '<p>El tanteo de este punto se ha deducido: el marcador del vídeo no lo mostró con claridad.</p>' : '') +
       '<p>Las acciones salen de la pose: brazo arriba en el aire cerca de la red (remate), los dos brazos arriba en salto junto a la red (bloqueo), manos altas juntas (colocación) y brazo arriba en el fondo de la pista con el balón encima (saque). Recepciones y defensas salen del balón: el punto donde deja de bajar y sale despedido hacia arriba desde los antebrazos de alguien; si es el primer toque tras el saque es una recepción; si no, una defensa. El balón solo se ve en vuelo en parte de cada punto, así que faltan muchas. El jugador sale del color de su ropa y del seguimiento; el equipo, del lado de la red.</p>';
     aside.innerHTML =
@@ -260,7 +260,7 @@ export function mountVideo(model, state) {
       '<div class="accs">' +
       acc('seq', 'Jugada', plural(p.events.length, 'acción', 'acciones'), seq) +
       acc('jr', 'Salto y alcance', best ? num(best.reach, 2) + ' m' : 'Sin medir', jr) +
-      acc('how', 'Cómo se ha medido', p.inferred ? 'Tanteo deducido' : p.start === 'saque' ? 'Desde el saque' : 'Ventana fija', how) +
+      acc('how', 'Cómo se ha medido', p.inferred ? 'Tanteo deducido' : p.start === 'saque' ? 'Desde el saque' : p.start === 'quietud' ? 'Saque estimado' : 'Ventana fija', how) +
       '</div>';
     aside.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', () => { if (d.open) state.acc = d.dataset.k; }));
     aside.querySelectorAll('.seq li').forEach((li) => li.addEventListener('click', () => {
