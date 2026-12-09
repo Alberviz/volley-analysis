@@ -15,7 +15,7 @@ Todos los pasos leen el vídeo con `engine/video_io.py` ([ADR 0003](adr/0003-lec
 | 5. Revisión del marcador | `score_sheet.py` | hoja con el marcador tras cada cambio → correcciones en `score_fix.json` (duplicados y puntos perdidos) | 1 imagen por set |
 | 6. Puntos | `build_points.py` | marcador corregido → `points.json` (ventana de 16 s antes del cambio de marcador, ganador, tanteo) | instantáneo |
 | 7. Balón propio (opcional) | `ball_pass.py vídeo points.json models/ball_auto_yolo11s.pt balls.jsonl` | detecciones de balón con el detector propio en cada punto (ver abajo) | ~5 min GPU; reanudable |
-| 8. Partido | `build_match.py points scan regs cam players meta salida [balls.jsonl]` | todo lo anterior → `match.json` (ver abajo) | ~1 min CPU |
+| 8. Partido | `build_match.py points scan regs cam players meta salida [balls.jsonl]` | todo lo anterior → `match.json` (ver abajo) | ~25 s CPU |
 | 9. App | `server.py carpeta [puerto]` | `match.json` + vídeo → `http://127.0.0.1:8770`; ver [04-app.md](04-app.md) | — |
 
 Antes del paso 8, los jugadores seguidos se eligen en la app (vista *Jugadores*, [04-app.md](04-app.md)): `setup_frames.py carpeta vídeo` saca 12 fotogramas con las personas y su firma de color, y la app escribe `players.json`.

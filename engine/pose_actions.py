@@ -1,3 +1,5 @@
+from bisect import bisect_left, bisect_right
+
 import numpy as np
 
 KP = 0.3
@@ -77,16 +79,23 @@ def classify(pose, X, Y, air):
 def detect(frames, track, ground, ref_y=None):
     bodies = {f: body(frames[f]["people"][k]["kp"]) for f, k in track}
 
+    ank = {}
+    if ref_y is not None:
+        for f, _ in track:
+            b = bodies[f]
+            if b is not None and b["ank"] is not None:
+                y = ref_y(f, float(b["ank"][:, 1].max()))
+                if y is not None:
+                    ank[f] = y
+    fs = sorted(ank)
+
     def lift(f):
-        b = bodies[f]
-        if b is None or b["ank"] is None or ref_y is None:
+        if f not in ank:
             return None
-        base = [ref_y(ff, float(bodies[ff]["ank"][:, 1].max())) for ff, _ in track if abs(ff - f) <= 15 and bodies[ff] is not None and bodies[ff]["ank"] is not None]
-        base = [v for v in base if v is not None]
-        now = ref_y(f, float(b["ank"][:, 1].max()))
-        if len(base) < 5 or now is None:
+        base = [ank[ff] for ff in fs[bisect_left(fs, f - 15):bisect_right(fs, f + 15)]]
+        if len(base) < 5:
             return None
-        return (float(np.median(base)) - now) / b["torso"]
+        return (float(np.median(base)) - ank[f]) / bodies[f]["torso"]
 
     lifts = {f: lift(f) for f, _ in track}
     grounded = {f for f, lf in lifts.items() if lf is not None and lf < GROUNDED}
