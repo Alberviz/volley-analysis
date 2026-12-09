@@ -21,7 +21,7 @@ Probado de punta a punta sobre un partido real de pista cubierta (25 min, una c�
 - Detector de balón propio (autoetiquetado con los tramos balísticos buenos o dataset de VolleyVision) para detectar toques, recepciones y defensas.
 - Ver los saques del campo lejano (personas pequeñas, registro menos preciso) para que todos los puntos empiecen en el saque.
 - Recalibración automática cuando el ancla ORB pierde la referencia (cambios grandes de encuadre).
-- Configuración asistida en la app ([06-configuracion-asistida.md](06-configuracion-asistida.md)).
+- Configuración asistida en la app: elegir jugadores ya está (vista *Jugadores*); faltan calibración, marcador y lanzar el análisis desde la app ([06-configuracion-asistida.md](06-configuracion-asistida.md)).
 
 ## Análisis fino de un punto: un bloqueo
 

@@ -2,6 +2,7 @@ import json
 import mimetypes
 import os
 import re
+import subprocess
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,13 +20,57 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def video_name(self):
+        match = self.project / "match.json"
+        if match.exists():
+            return json.loads(match.read_text())["meta"]["video"]
+        return sorted(p.name for p in self.project.glob("*.mp4"))[0]
+
     def do_GET(self):
         if self.path.startswith("/api/match"):
             return self.send_file(self.project / "match.json", "application/json")
         if self.path.startswith("/api/video"):
-            video = self.project / json.loads((self.project / "match.json").read_text())["meta"]["video"]
+            video = self.project / self.video_name()
             return self.send_file(video, mimetypes.guess_type(video.name)[0] or "video/mp4")
+        if self.path == "/api/setup":
+            return self.send_file(self.project / "setup" / "frames.json", "application/json")
+        m = re.fullmatch(r"/api/setup/(f\d+\.jpg)", self.path)
+        if m:
+            return self.send_file(self.project / "setup" / m.group(1), "image/jpeg")
+        if self.path == "/api/players":
+            path = self.project / "players.json"
+            return self.send_json(json.loads(path.read_text()) if path.exists() else {})
         return super().do_GET()
+
+    def do_POST(self):
+        if self.path == "/api/setup":
+            r = subprocess.run([sys.executable, str(ROOT / "engine" / "setup_frames.py"), ".", self.video_name()], cwd=self.project, capture_output=True, text=True)
+            if r.returncode:
+                return self.send_json({"error": r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "setup_frames falló"}, 500)
+            return self.send_file(self.project / "setup" / "frames.json", "application/json")
+        self.send_error(404)
+
+    def do_PUT(self):
+        if self.path == "/api/players":
+            try:
+                players = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                valid_players(players)
+            except (ValueError, TypeError) as e:
+                return self.send_json({"error": str(e)}, 400)
+            tmp = self.project / "players.json.tmp"
+            tmp.write_text(json.dumps(players, ensure_ascii=False, indent=1))
+            tmp.replace(self.project / "players.json")
+            return self.send_json(players)
+        self.send_error(404)
+
+    def send_json(self, data, status=200):
+        body = json.dumps(data, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.wfile.write(body)
 
     def send_file(self, path, ctype):
         if not path.exists():
@@ -63,6 +108,24 @@ class Handler(SimpleHTTPRequestHandler):
                     left -= len(buf)
             except (BrokenPipeError, ConnectionResetError):
                 pass
+
+
+def valid_players(players):
+    if not isinstance(players, dict):
+        raise ValueError("players.json tiene que ser un objeto")
+    for pid, p in players.items():
+        if not isinstance(p, dict):
+            raise ValueError(f"{pid}: tiene que ser un objeto")
+        if not re.fullmatch(r"[a-z0-9_-]{1,40}", pid):
+            raise ValueError(f"identificador no válido: {pid}")
+        if not isinstance(p.get("nombre"), str) or not p["nombre"].strip():
+            raise ValueError(f"{pid}: falta el nombre")
+        for k in ("estatura_m", "alcance_parado_m"):
+            if p.get(k) is not None and not (0.5 < float(p[k]) < 3.5):
+                raise ValueError(f"{pid}: {k} fuera de rango")
+        firma = p.get("firma")
+        if not (isinstance(firma, dict) and all(isinstance(firma.get(k), list) and len(firma[k]) == 7 for k in ("torso", "shorts"))):
+            raise ValueError(f"{pid}: firma de color incompleta")
 
 
 def main(project_dir, port=8770):

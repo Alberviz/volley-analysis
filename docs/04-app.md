@@ -29,6 +29,22 @@ Diseño y alternativas descartadas en [09-diseno-vista-datos.md](09-diseno-vista
 
 La vista ocupa la pantalla sin scroll a partir de 1100 px de ancho (la vista Vídeo también: por debajo pasa a una columna con el vídeo, la línea de tiempo y el panel del punto, en ese orden); los tamaños de las cifras se adaptan a la altura (de 720 a 1080 px). Por debajo de 1100 px pasa a una columna con scroll.
 
+## Vista Jugadores
+
+Paso 1 de la [configuración asistida](06-configuracion-asistida.md): elegir a quién sigue el análisis.
+
+- La primera vez, «Preparar fotogramas» llama a `POST /api/setup`, que ejecuta `engine/setup_frames.py` en la carpeta del partido: 12 fotogramas (a mitad de 12 puntos si ya hay `match.json`; si no, repartidos por el vídeo) con las personas detectadas por pose y la firma de color de cada una (`setup/frames.json` y `setup/f00.jpg…`, unos segundos con GPU).
+- Fotograma grande con las personas como zonas pulsables y una tira con los 12 fotogramas debajo (← → cambian de fotograma). Se eligió un fotograma grande y no un mosaico de 12 porque en el mosaico las personas del campo lejano medían 20 px y no se podían pulsar con precisión.
+- Pulsar una persona abre la ficha en el panel: recorte de la persona, su ropa en palabras («Camiseta roja, pantalón negro»), nombre, rol, estatura, alcance de pie (si falta, se indica la estimación 1,33 × estatura) y color en la app. «¿Es también esta persona?» propone las tres personas más parecidas de otros fotogramas; cada sí añade una muestra y la firma pasa a ser la media de las muestras. Pulsar más personas en otros fotogramas también añade muestras; pulsar un recorte lo quita.
+- Las muestras de cada jugador se marcan con su color en el fotograma y con un punto en la tira; un jugador sin muestras en el fotograma actual aparece con borde discontinuo y «?» si alguien se parece mucho a su firma.
+- Guardar escribe `players.json` en la carpeta del partido (`PUT /api/players`, validado en el servidor: identificador, nombre, medidas en rango y firma completa) y se aplica la próxima vez que se ejecuta `build_match.py`.
+
+| Ruta | Qué |
+|---|---|
+| `GET /api/setup` · `POST /api/setup` | Fotogramas de configuración (leer · preparar) |
+| `GET /api/setup/fNN.jpg` | Cada fotograma |
+| `GET /api/players` · `PUT /api/players` | `players.json` de la carpeta del partido |
+
 ## Rendimiento
 
 Sin librerías: el primer pintado solo necesita `index.html`, `app.css`, dos fuentes precargadas y `match.json` (~40 kB). El vídeo carga solo metadatos hasta que se reproduce. Las fuentes (Barlow y Barlow Condensed, licencia OFL) van en `app/fonts/`.

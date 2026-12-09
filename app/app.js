@@ -2,15 +2,19 @@ import { $, $$, esc, press } from './util.js';
 import { buildModel } from './model.js';
 import { mountVideo } from './video.js';
 import { mountData } from './data.js';
+import { mountPlayers } from './players.js';
+
+const VIEWS = { video: 'video', datos: 'data', jugadores: 'players' };
+const SLUG = Object.fromEntries(Object.entries(VIEWS).map(([k, v]) => [v, k]));
 
 const q = new URLSearchParams(location.hash.slice(1));
 const state = {
-  view: q.get('vista') === 'datos' ? 'data' : 'video',
+  view: VIEWS[q.get('vista')] ?? 'video',
   mode: q.get('modo') ?? 'points',
   point: q.has('punto') ? +q.get('punto') : null,
   acc: null,
   save() {
-    const h = new URLSearchParams({ vista: state.view === 'data' ? 'datos' : 'video', modo: state.mode });
+    const h = new URLSearchParams({ vista: SLUG[state.view], modo: state.mode });
     if (state.point != null) h.set('punto', state.point);
     history.replaceState(null, '', '#' + h);
   },
@@ -27,12 +31,15 @@ function header(model) {
   document.title = meta.home + ' – ' + meta.away + ' · Volley Analysis';
 }
 
-function setView(view, video, data) {
+function setView(view, video, data, players) {
   state.view = view;
   press($$('[data-view]'), $$('[data-view]').find((b) => b.dataset.view === view));
   $('v-video').hidden = view !== 'video';
   $('v-data').hidden = view !== 'data';
-  if (view === 'data') { $('vid').pause(); data.show(); }
+  $('v-players').hidden = view !== 'players';
+  if (view !== 'video') $('vid').pause();
+  if (view === 'data') data.show();
+  if (view === 'players') players.show();
   state.save();
 }
 
@@ -49,13 +56,14 @@ async function main() {
   const model = buildModel(match);
   header(model);
   const video = mountVideo(model, state);
+  const players = mountPlayers(state);
   const data = mountData(model, state, (pointId, mode) => {
-    setView('video', video, data);
+    setView('video', video, data, players);
     if (mode) video.setMode(mode);
     else video.goPoint(pointId);
   });
-  $$('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view, video, data)));
-  setView(state.view, video, data);
+  $$('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view, video, data, players)));
+  setView(state.view, video, data, players);
 }
 
 main();

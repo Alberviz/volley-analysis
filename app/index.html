@@ -9,6 +9,7 @@
 <link rel="preload" href="fonts/Barlow-500-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="data.css">
+<link rel="stylesheet" href="players.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -18,6 +19,7 @@
   <nav class="tabs" aria-label="Vista">
     <button aria-pressed="true" data-view="video">Vídeo</button>
     <button aria-pressed="false" data-view="data">Datos</button>
+    <button aria-pressed="false" data-view="players">Jugadores</button>
   </nav>
 </header>
 
@@ -59,6 +61,7 @@
 </section>
 
 <section class="view" id="v-data" hidden></section>
+<section class="view" id="v-players" hidden></section>
 </main>
 </body>
 </html>

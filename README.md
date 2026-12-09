@@ -14,7 +14,7 @@ El vídeo no sale de tu ordenador: el análisis lo hace tu GPU con modelos abier
 - **Acciones**: remate, bloqueo, colocación y saque a partir de la pose (YOLO11-pose) y la posición en el campo calibrado. Prefiere callar a inventar.
 - **Tus jugadores**: los sigue a lo largo de cada punto y los reconoce por la ropa; los demás quedan como «vuestro equipo» o «rival».
 - **Saltos y alcances**: altura de las yemas en el contacto contra el plano del jugador, menos su alcance de pie.
-- **App**: vídeo con modos de reproducción (sin tiempos muertos, solo los toques de un jugador, highlights), panel del punto y vista de datos con la comparativa entre jugadores y el tanteo set a set.
+- **App**: vídeo con modos de reproducción (sin tiempos muertos, solo los toques de un jugador, highlights), panel del punto, vista de datos con la comparativa entre jugadores y el tanteo set a set, y vista para elegir a tus jugadores pulsando sobre ellos en fotogramas del partido.
 
 ## Empezar
 

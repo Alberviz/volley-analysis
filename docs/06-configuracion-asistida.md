@@ -1,6 +1,6 @@
 # Configuración asistida de un partido
 
-Diseño del flujo para preparar un partido antes de analizarlo. Hoy estos pasos se hacen a mano (semillas de calibración, cajas del marcador, firmas en `players.json`); este documento fija cómo los hará la app. Estado: **diseño, sin implementar**.
+Diseño del flujo para preparar un partido antes de analizarlo. Hoy estos pasos se hacen a mano (semillas de calibración, cajas del marcador, firmas en `players.json`); este documento fija cómo los hará la app. Estado: **el paso 1 (elegir jugadores) está en la app** (vista *Jugadores*, ver [04-app.md](04-app.md)); los pasos 2–4 siguen siendo diseño.
 
 ## Objetivo
 

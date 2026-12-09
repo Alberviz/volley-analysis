@@ -268,7 +268,7 @@ def main(points_path, scan_path, regs_path, cam_path, players_path, meta_path, o
         closer = last_attack["player"] if won and last_attack else None
         level = 3 if closer else 2 if any(e["type"] in ("spike", "block") for e in ours) else 1 if ours else 0
         out_points.append({**p, "t0": t0, "start": "saque" if serve else "fijo", "won": won, "events": evs, "players": sorted({e["player"] for e in ours}), "seen": seen, "closer": closer, "highlight": {"level": level}})
-    data = {"meta": meta, "players": {k: {kk: vv for kk, vv in v.items() if kk != "firma"} for k, v in players.items()}, "our_side": our_sign, "points": out_points}
+    data = {"meta": meta, "players": {k: {kk: vv for kk, vv in v.items() if kk not in ("firma", "muestras")} for k, v in players.items()}, "our_side": our_sign, "points": out_points}
     json.dump(data, open(out_path, "w"), ensure_ascii=False)
     print(len(out_points), "puntos; lados", our_sign)
     for pid in players:

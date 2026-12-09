@@ -18,6 +18,8 @@ Todos los pasos leen el vídeo con `engine/video_io.py` ([ADR 0003](adr/0003-lec
 | 8. Partido | `build_match.py points scan regs cam players meta salida [balls.jsonl]` | todo lo anterior → `match.json` (ver abajo) | ~1 min CPU |
 | 9. App | `server.py carpeta [puerto]` | `match.json` + vídeo → `http://127.0.0.1:8770`; ver [04-app.md](04-app.md) | — |
 
+Antes del paso 8, los jugadores seguidos se eligen en la app (vista *Jugadores*, [04-app.md](04-app.md)): `setup_frames.py carpeta vídeo` saca 12 fotogramas con las personas y su firma de color, y la app escribe `players.json`.
+
 `whistles.py` (silbatos por el tono de 2,5–4,8 kHz) queda como herramienta: los silbatos existen pero no siempre se detectan los dos (saque y final), así que no delimitan los puntos.
 
 Análisis fino de un punto concreto (trayectoria 3D del balón, colocación, velocidad del remate): `ballscan.py` (balón a 60 fps en la ventana) → `rallies.py` → `fit3d.py`, `hand_net.py`, `spike.py`, `render_overlay.py`. Ver [07-estado.md](07-estado.md).
